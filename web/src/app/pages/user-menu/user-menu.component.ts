@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { AccountComponent } from './account.component';
 
@@ -26,9 +26,17 @@ export class UserMenuComponent {
   readonly menuSections = USER_MENU_SECTIONS;
   activeSection: UserMenuSection = USER_MENU_SECTIONS[0];
 
-  constructor(public readonly authService: AuthService) {}
+  constructor(
+    public readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
 
   selectSection(section: UserMenuSection): void {
     this.activeSection = section;
+  }
+
+  logout(): void {
+    this.authService.logout();
+    void this.router.navigateByUrl('/login');
   }
 }

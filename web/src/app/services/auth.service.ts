@@ -37,4 +37,9 @@ export class AuthService {
   getAccessToken(): string | null {
     return this.accessToken;
   }
+
+  logout(): void {
+    this.accessToken = null;
+    this.currentUser = null;
+  }
 }

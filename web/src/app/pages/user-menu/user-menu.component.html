@@ -12,7 +12,7 @@
                 <div class="flex flex-col items-start">
                     <h1 class="text-xl font-semibold text-[#E11D2E] leading-tight">Bem-vindo, <span
                             class="font-bold">{{authService.currentUser?.userName }}</span></h1>
-                    <button type="button">Terminar sessão</button>
+                    <button type="button" (click)="logout()">Terminar sessão</button>
                 </div>
             </div>
 
