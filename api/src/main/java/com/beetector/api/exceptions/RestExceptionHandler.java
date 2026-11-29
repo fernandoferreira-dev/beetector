@@ -14,4 +14,10 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body("User not found with id: " + exception.getMessage());
     }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    private ResponseEntity<String> emailAlreadyExistsHandler(EmailAlreadyExistsException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Email already registered: " + exception.getMessage());
+    }
 }

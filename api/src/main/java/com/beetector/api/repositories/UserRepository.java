@@ -4,9 +4,13 @@ import com.beetector.api.models.Users;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.Optional;
+
 public interface UserRepository extends JpaRepository<Users, Long> {
 
     Boolean existsByUserId(int userId);
 
-    UserDetails findByUserEmail(String userEmail);
+    Boolean existsByUserEmail(String userEmail);
+
+    Optional<Users> findByUserEmail(String userEmail);
 }

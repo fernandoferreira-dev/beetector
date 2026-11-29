@@ -18,6 +18,7 @@ public class AuthorizationService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String userEmail) throws UsernameNotFoundException {
-        return userRepository.findByUserEmail(userEmail);
+        return userRepository.findByUserEmail(userEmail)
+                .orElseThrow(() -> new UsernameNotFoundException(userEmail));
     }
 }

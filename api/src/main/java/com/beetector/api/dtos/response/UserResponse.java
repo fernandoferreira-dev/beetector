@@ -4,15 +4,16 @@ import com.beetector.api.models.Users;
 
 import java.util.Date;
 
-
 public record UserResponse(
+        int userId,
         String userName,
         String userEmail,
         Date userCreatedAt
 ) {
     public static UserResponse fromEntity(Users users){
         return new UserResponse(
-                users.getUsername() ,
+                users.getUserId(),
+                users.getUsername(),
                 users.getUserEmail(),
                 users.getUserCreatedAt()
         );
