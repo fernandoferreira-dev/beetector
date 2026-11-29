@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BeeIcon from '../../assets/images/bee.svg';
 import HiddenIcon from '../../assets/images/hidden.svg';
 import VisibleIcon from '../../assets/images/visible.svg';
+import { setCurrentUserId } from '@/services/auth-session';
 
 interface LoginResponse {
     user: {
@@ -97,6 +98,7 @@ export default function LoginScreen() {
                 throw new Error('A resposta de login do servidor é inválida.');
             }
 
+            setCurrentUserId(responseBody.user.id);
             router.replace('/tabs');
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Não foi possível entrar. Tenta novamente.');
