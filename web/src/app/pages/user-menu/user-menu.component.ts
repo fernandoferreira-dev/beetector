@@ -1,5 +1,8 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+import { AccountComponent } from './account.component';
+
 
 const USER_MENU_SECTIONS = [
   { id: 'account', title: 'A Minha Conta', icon: '/assets/images/account.svg' },
@@ -15,12 +18,15 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
 @Component({
   selector: 'app-user-menu',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AccountComponent],
   templateUrl: './user-menu.component.html'
 })
+
 export class UserMenuComponent {
   readonly menuSections = USER_MENU_SECTIONS;
   activeSection: UserMenuSection = USER_MENU_SECTIONS[0];
+
+  constructor(public readonly authService: AuthService) {}
 
   selectSection(section: UserMenuSection): void {
     this.activeSection = section;

@@ -3,13 +3,22 @@ import { Injectable } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { API_BASE_URL } from './api.constants';
 
+interface AuthenticatedUser {
+  userId: number;
+  userName: string;
+  userEmail: string;
+  userCreatedAt: string;
+}
+
 interface SignInResponse {
   token: string;
+  user: AuthenticatedUser;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private accessToken: string | null = null;
+  currentUser: AuthenticatedUser | null = null;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -19,6 +28,7 @@ export class AuthService {
       .pipe(
         tap((response) => {
           this.accessToken = response.token;
+          this.currentUser = response.user;
         }),
         map(() => undefined)
       );

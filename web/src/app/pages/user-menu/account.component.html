@@ -1,0 +1,7 @@
+@if (authService.currentUser; as user) {
+  <h1>A Minha Conta</h1>
+  <p>Nome: {{ user.userName }}</p>
+  <p>Email: {{ user.userEmail }}</p>
+} @else {
+  <p>Não foi possível obter os dados do utilizador.</p>
+}

@@ -10,8 +10,8 @@
                 <img class="h-14 w-14 shrink-0 object-contain" [src]="'/assets/images/account.svg'"
                     alt="Ícone de perfil" />
                 <div class="flex flex-col items-start">
-                    <h1 class="text-xl font-semibold text-[#E11D2E] leading-tight">Boa tarde, <span
-                            class="font-bold">Diogo</span></h1>
+                    <h1 class="text-xl font-semibold text-[#E11D2E] leading-tight">Bem-vindo, <span
+                            class="font-bold">{{authService.currentUser?.userName }}</span></h1>
                     <button type="button">Terminar sessão</button>
                 </div>
             </div>
@@ -41,7 +41,7 @@
         <section class="min-h-0 min-w-0" aria-live="polite">
             @switch (activeSection.id) {
             @case ('account') {
-            <h1>A Minha Conta</h1>
+            <app-account></app-account>
 
             }
             @case ('orders') {
