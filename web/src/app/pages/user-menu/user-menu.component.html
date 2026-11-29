@@ -1,0 +1,74 @@
+<div class="flex min-h-screen flex-col bg-[#E5E5E5]">
+    <header class="p-4 flex justify-center gap-4 bg-[#F59E0B]/80">
+        <p class="m-0 cursor-pointer" routerLink="/landing-page">Página inicial</p>
+        <p class="m-0 cursor-pointer" routerLink="/login">Login</p>
+    </header>
+    <main
+        class="grid flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] min-[701px]:grid-cols-2 min-[701px]:grid-rows-none p-5">
+        <section class="flex flex-col gap-6 max-w-md w-full">
+            <div class="flex items-center gap-4">
+                <img class="h-14 w-14 shrink-0 object-contain" [src]="'/assets/images/account.svg'"
+                    alt="Ícone de perfil" />
+                <div class="flex flex-col items-start">
+                    <h1 class="text-xl font-semibold text-[#E11D2E] leading-tight">Boa tarde, <span
+                            class="font-bold">Diogo</span></h1>
+                    <button type="button">Terminar sessão</button>
+                </div>
+            </div>
+
+            <div class="flex flex-1 flex-col justify-center">
+                <!-- Cartão branco com opções -->
+                <nav aria-label="Menu da conta" class="bg-white rounded-xl shadow-lg px-5 py-2">
+                    <ul class="divide-y divide-gray-200">
+                        @for (section of menuSections; track section.id) {
+                        <li>
+                            <button type="button" (click)="selectSection(section)"
+                                [attr.aria-current]="activeSection.id === section.id ? 'page' : null"
+                                [attr.data-section-id]="section.id"
+                                [class.text-red-600]="activeSection.id === section.id"
+                                [class.bg-red-50]="activeSection.id === section.id"
+                                class="flex w-full items-center gap-4 rounded px-2 py-4 text-left text-[15px] font-medium text-[#1F2937] transition-colors hover:bg-gray-50">
+                                <img class="h-8 w-8 shrink-0 object-contain" [src]="section.icon" alt="" />
+                                <span>{{ section.title }}</span>
+                            </button>
+                        </li>
+                        }
+                    </ul>
+                </nav>
+            </div>
+        </section>
+
+        <section class="min-h-0 min-w-0" aria-live="polite">
+            @switch (activeSection.id) {
+            @case ('account') {
+            <h1>A Minha Conta</h1>
+
+            }
+            @case ('orders') {
+            <h1>Histórico de Encomendas</h1>
+
+            }
+            @case ('addresses') {
+            <h1>As Minhas Moradas</h1>
+
+            }
+            @case ('billing') {
+            <h1>Informação de Faturação</h1>
+
+            }
+            @case ('apiaries') {
+            <h1>Os Meus Apiários e Colmeias</h1>
+
+            }
+            @case ('map') {
+            <h1>Mapa dos Apiários</h1>
+
+            }
+            }
+        </section>
+    </main>
+
+    <footer class="p-4 text-center bg-[#F59E0B]/80">
+        <p class="m-0">© 2026 Diogo Rocha - Fernando Ferreira - Jaime Quaresma</p>
+    </footer>
+</div>
