@@ -26,9 +26,6 @@ public class Users implements UserDetails {
     private Date userCreatedAt;
     @Enumerated(EnumType.STRING)
     private UserRole userRole;
-    private String billingEmail;
-    private String billingName;
-    private String billingNif;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

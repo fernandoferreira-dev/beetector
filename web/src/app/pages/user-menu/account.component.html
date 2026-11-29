@@ -1,7 +1,8 @@
+<img class="h-14 w-14 shrink-0 object-contain" [src]="'/assets/images/account.svg'" alt="Ícone de perfil" />
+<h1>A Minha Conta</h1>
 @if (authService.currentUser; as user) {
-  <h1>A Minha Conta</h1>
-  <p>Nome: {{ user.userName }}</p>
-  <p>Email: {{ user.userEmail }}</p>
+<p>Nome: {{ user.userName }}</p>
+<p>Email: {{ user.userEmail }}</p>
 } @else {
-  <p>Não foi possível obter os dados do utilizador.</p>
+<p>Não foi possível obter os dados do utilizador.</p>
 }
