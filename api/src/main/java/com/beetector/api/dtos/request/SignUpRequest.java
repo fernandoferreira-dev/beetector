@@ -9,6 +9,6 @@ import java.util.Date;
 public record SignUpRequest(
         @NotBlank String userName,
         @Email @NotBlank String userEmail,
-        @Size(min = 8 ) String userPassword,
+        @NotBlank @Size(min = 8, max = 72) String userPassword,
         Date userCreatedAt
 ) {}

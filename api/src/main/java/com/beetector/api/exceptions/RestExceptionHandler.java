@@ -14,4 +14,16 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body("User not found with id: " + exception.getMessage());
     }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    private ResponseEntity<String> emailAlreadyExistsHandler(EmailAlreadyExistsException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Email já registrado: " + exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCurrentPasswordException.class)
+    private ResponseEntity<String> invalidCurrentPasswordHandler(InvalidCurrentPasswordException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body("A password atual está incorreta.");
+    }
 }

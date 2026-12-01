@@ -1,10 +1,7 @@
 package com.beetector.api.models;
 
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -27,6 +24,7 @@ public class Users implements UserDetails {
     private String userPassword;
     private String userName;
     private Date userCreatedAt;
+    @Enumerated(EnumType.STRING)
     private UserRole userRole;
 
     @Override
@@ -44,6 +42,10 @@ public class Users implements UserDetails {
     @Override
     public String getUsername() {
         return userEmail;
+    }
+
+    public String getUserName() {
+        return userName;
     }
 
     @Override
