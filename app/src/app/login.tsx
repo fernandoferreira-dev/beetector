@@ -176,18 +176,6 @@ export default function LoginScreen() {
                         className="mb-3.5 h-[52px] items-center justify-center rounded-xl bg-[#f99d08] active:opacity-70">
                         {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-base font-bold text-white">Entrar</Text>}
                     </Pressable>
-
-                    <Pressable
-                        onPress={() => alert('Criar conta')}
-                        className="h-[52px] items-center justify-center rounded-xl border border-[#aaa] active:opacity-70">
-                        <Text className="text-base font-semibold text-[#806c0b]">Criar conta</Text>
-                    </Pressable>
-
-                    <Link href="/tabs" asChild>
-                        <Pressable className="mt-3 h-[52px] items-center justify-center rounded-xl border border-[#dedede] active:opacity-70">
-                            <Text className="text-sm font-medium text-[#555]">Ir para a página inicial (teste)</Text>
-                        </Pressable>
-                    </Link>
                 </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
