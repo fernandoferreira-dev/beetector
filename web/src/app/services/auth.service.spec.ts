@@ -48,4 +48,44 @@ describe('AuthService', () => {
     expect(service.getAccessToken()).toBeNull();
     expect(service.currentUser).toBeNull();
   });
+
+  it('updates the authenticated profile using the current token and persists the response', () => {
+    service.login('user@example.com', 'password').subscribe();
+    httpTestingController.expectOne(`${API_BASE_URL}/auth/sign-in`).flush({
+      token: 'access-token',
+      user: {
+        userId: 7,
+        userName: 'Conta autenticada',
+        userEmail: 'user@example.com',
+        userCreatedAt: '2026-01-01T00:00:00'
+      }
+    });
+
+    service.updateUser({
+      userName: 'Novo nome',
+      userEmail: 'new@example.com'
+    }).subscribe();
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/me`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
+    expect(request.request.body).toEqual({
+      userName: 'Novo nome',
+      userEmail: 'new@example.com'
+    });
+
+    request.flush({
+      userId: 7,
+      userName: 'Novo nome',
+      userEmail: 'new@example.com',
+      userCreatedAt: '2026-01-01T00:00:00'
+    });
+
+    expect(service.currentUser?.userName).toBe('Novo nome');
+    expect(service.currentUser?.userEmail).toBe('new@example.com');
+    expect(JSON.parse(localStorage.getItem('beetector.auth.session') ?? '{}')).toEqual({
+      token: 'access-token',
+      user: service.currentUser
+    });
+  });
 });

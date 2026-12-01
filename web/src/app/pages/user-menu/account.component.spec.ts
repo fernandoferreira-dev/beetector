@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { AccountComponent } from './account.component';
 
@@ -10,10 +11,19 @@ describe('AccountComponent', () => {
       userName: 'Conta autenticada',
       userEmail: 'user@example.com',
       userCreatedAt: '2026-01-01T00:00:00'
-    }
+    },
+    updateUser: jasmine.createSpy('updateUser')
   };
 
   beforeEach(async () => {
+    authService.currentUser = {
+      userId: 7,
+      userName: 'Conta autenticada',
+      userEmail: 'user@example.com',
+      userCreatedAt: '2026-01-01T00:00:00'
+    };
+    authService.updateUser.calls.reset();
+
     await TestBed.configureTestingModule({
       imports: [AccountComponent],
       providers: [{ provide: AuthService, useValue: authService }]
@@ -23,24 +33,37 @@ describe('AccountComponent', () => {
     fixture.detectChanges();
   });
 
-  it('Atualiza os dados do utilizador quando o formulário da conta é submetido', async () => {
-    const emailInput = fixture.nativeElement.querySelector('#userEmail') as HTMLInputElement;
-    const nameInput = fixture.nativeElement.querySelector('#userName') as HTMLInputElement;
+  it('envia os campos e mostra sucesso apenas após a API responder', () => {
+    const updatedUser = {
+      ...authService.currentUser,
+      userEmail: 'new@example.com',
+      userName: 'Novo nome'
+    };
+    authService.updateUser.and.returnValue(of(updatedUser));
 
-    emailInput.value = 'new@example.com';
-    emailInput.dispatchEvent(new Event('input'));
-    nameInput.value = 'Novo nome';
-    nameInput.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
+    fixture.componentInstance.userEmail = ' new@example.com ';
+    fixture.componentInstance.userName = ' Novo nome ';
+    fixture.componentInstance.saveChanges();
     fixture.detectChanges();
 
-    expect(authService.currentUser.userEmail).toBe('new@example.com');
-    expect(authService.currentUser.userName).toBe('Novo nome');
-    expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
-      .toContain('A API ainda não permite guardar as alterações no servidor.');
+    expect(authService.updateUser).toHaveBeenCalledWith({
+      userEmail: 'new@example.com',
+      userName: 'Novo nome'
+    });
+    expect(fixture.componentInstance.saveMessage).toBe('Dados atualizados com sucesso');
+    expect(fixture.componentInstance.errorMessage).toBe('');
+  });
+
+  it('mostra erro e não indica sucesso se o email já estiver ocupado', () => {
+    authService.updateUser.and.returnValue(throwError(() => ({ status: 409 })));
+
+    fixture.componentInstance.userEmail = 'taken@example.com';
+    fixture.componentInstance.userName = 'Novo nome';
+    fixture.componentInstance.saveChanges();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.saveMessage).toBe('');
+    expect(fixture.componentInstance.errorMessage)
+      .toBe('Este email já está associado a outra conta.');
   });
 });

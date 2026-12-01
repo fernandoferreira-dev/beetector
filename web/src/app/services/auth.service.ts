@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, map, tap, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.constants';
 
 interface AuthenticatedUser {
@@ -8,6 +8,15 @@ interface AuthenticatedUser {
   userName: string;
   userEmail: string;
   userCreatedAt: string;
+}
+
+export interface UpdateUserTopPayload {
+  userName: string;
+  userEmail: string;
+}
+
+export interface UpdateUserBottomPayload {
+  userPassword: string;
 }
 
 interface SignInResponse {
@@ -28,6 +37,30 @@ export class AuthService {
 
   constructor(private readonly http: HttpClient) {
     this.restoreSession();
+  }
+  updateUser(payload: UpdateUserTopPayload): Observable<AuthenticatedUser> {
+    if (!this.currentUser) {
+      return throwError(() => new Error('Nenhum utilizador está atualmente autenticado.'));
+    }
+
+    const token = this.accessToken;
+    if (!token) {
+      return throwError(() => new Error('Nenhum token de acesso está disponível.'));
+    }
+
+    return this.http
+      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/me`, payload, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
+      })
+      .pipe(
+        tap((updatedUser) => {
+          this.currentUser = updatedUser;
+          localStorage.setItem(
+            AuthService.sessionStorageKey,
+            JSON.stringify({ token, user: updatedUser })
+          );
+        })
+      );
   }
 
   login(userEmail: string, userPassword: string): Observable<void> {
