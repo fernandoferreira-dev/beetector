@@ -27,10 +27,10 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-    private final String clientUrls;
+    private final String[] allowedOrigins;
 
-    public SecurityConfig(@Value("${CLIENT_URL:http://localhost:4200}") String clientUrls) {
-        this.clientUrls = clientUrls;
+    public SecurityConfig(@Value("${CLIENT_URL:http://localhost:4200}") String[] allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
@@ -53,23 +53,15 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        var source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", corsConfiguration());
-        return source;
-    }
-
-    CorsConfiguration corsConfiguration() {
         var configuration = new CorsConfiguration();
-        var allowedOrigins = Arrays.stream(clientUrls.split(","))
-                .map(String::trim)
-                .filter(origin -> !origin.isEmpty())
-                .toList();
-        configuration.setAllowedOrigins(allowedOrigins.isEmpty()
-                ? List.of("http://localhost:4200")
-                : allowedOrigins);
+        configuration.setAllowedOrigins(List.of(allowedOrigins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
-        return configuration;
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setMaxAge(3600L); // cache do preflight: 1h
+
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
     }
 
     private JwtAuthenticationConverter jwtAuthenticationConverter() {
