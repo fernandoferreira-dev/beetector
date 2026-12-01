@@ -4,8 +4,8 @@
         <p class="m-0 cursor-pointer" routerLink="/login">Login</p>
     </header>
     <main
-        class="grid flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] min-[701px]:grid-cols-2 min-[701px]:grid-rows-none p-5">
-        <section class="flex flex-col gap-6 max-w-md w-full">
+        class="grid flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] gap-6 p-5 min-[701px]:grid-cols-[minmax(0,1fr)_minmax(0,2.8fr)] min-[701px]:grid-rows-none">
+        <section class="flex w-full flex-col gap-6">
             <div class="flex items-center gap-4">
                 <img class="h-14 w-14 shrink-0 object-contain" [src]="'/assets/images/account.svg'"
                     alt="Ícone de perfil" />
@@ -27,7 +27,7 @@
                                 [attr.data-section-id]="section.id"
                                 [class.text-red-600]="activeSection.id === section.id"
                                 [class.bg-red-50]="activeSection.id === section.id"
-                                class="flex w-full items-center gap-4 rounded px-2 py-4 text-left text-[15px] font-medium text-[#1F2937] transition-colors hover:bg-gray-50">
+                                class="flex w-full items-center gap-4 rounded px-2 py-4 text-left text-[18px] font-medium text-[#1F2937] transition-colors hover:bg-gray-50">
                                 <img class="h-8 w-8 shrink-0 object-contain" [src]="section.icon" alt="" />
                                 <span>{{ section.title }}</span>
                             </button>

@@ -44,6 +44,10 @@ public class Users implements UserDetails {
         return userEmail;
     }
 
+    public String getUserName() {
+        return userName;
+    }
+
     @Override
     public boolean isAccountNonExpired() {
         return UserDetails.super.isAccountNonExpired();

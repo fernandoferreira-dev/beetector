@@ -13,7 +13,7 @@ public record UserResponse(
     public static UserResponse fromEntity(Users users){
         return new UserResponse(
                 users.getUserId(),
-                users.getUsername(),
+                users.getUserName(),
                 users.getUserEmail(),
                 users.getUserCreatedAt()
         );
