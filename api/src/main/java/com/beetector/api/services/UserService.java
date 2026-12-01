@@ -1,10 +1,12 @@
 package com.beetector.api.services;
 
 import com.beetector.api.dtos.request.PatchUserRequest;
+import com.beetector.api.dtos.request.ChangePasswordRequest;
 import com.beetector.api.dtos.request.SignUpRequest;
 import com.beetector.api.dtos.request.UpdateUserRequest;
 import com.beetector.api.dtos.response.UserResponse;
 import com.beetector.api.exceptions.EmailAlreadyExistsException;
+import com.beetector.api.exceptions.InvalidCurrentPasswordException;
 import com.beetector.api.exceptions.UserNotFoundException;
 import com.beetector.api.models.UserRole;
 import com.beetector.api.models.Users;
@@ -43,6 +45,16 @@ public class UserService {
     public UserResponse patchUser(int id, PatchUserRequest request) {
         Users user = findUser(id);
         return saveProfile(user, request.userName(), request.userEmail());
+    }
+
+    public void changePassword(int id, ChangePasswordRequest request) {
+        Users user = findUser(id);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getUserPassword())) {
+            throw new InvalidCurrentPasswordException();
+        }
+
+        user.setUserPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 
     public UserResponse createUser(SignUpRequest request) {

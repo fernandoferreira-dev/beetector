@@ -18,6 +18,12 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(EmailAlreadyExistsException.class)
     private ResponseEntity<String> emailAlreadyExistsHandler(EmailAlreadyExistsException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("Email already registered: " + exception.getMessage());
+                .body("Email já registrado: " + exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCurrentPasswordException.class)
+    private ResponseEntity<String> invalidCurrentPasswordHandler(InvalidCurrentPasswordException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body("A password atual está incorreta.");
     }
 }

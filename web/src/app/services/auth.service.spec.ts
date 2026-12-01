@@ -61,7 +61,7 @@ describe('AuthService', () => {
       }
     });
 
-    service.updateUser({
+    service.updateUserTop({
       userName: 'Novo nome',
       userEmail: 'new@example.com'
     }).subscribe();
@@ -87,5 +87,32 @@ describe('AuthService', () => {
       token: 'access-token',
       user: service.currentUser
     });
+  });
+
+  it('changes the authenticated user password using the current token', () => {
+    service.login('user@example.com', 'password').subscribe();
+    httpTestingController.expectOne(`${API_BASE_URL}/auth/sign-in`).flush({
+      token: 'access-token',
+      user: {
+        userId: 7,
+        userName: 'Conta autenticada',
+        userEmail: 'user@example.com',
+        userCreatedAt: '2026-01-01T00:00:00'
+      }
+    });
+
+    service.changePassword({
+      currentPassword: 'old-password',
+      newPassword: 'new-password'
+    }).subscribe();
+
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/me/password`);
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
+    expect(request.request.body).toEqual({
+      currentPassword: 'old-password',
+      newPassword: 'new-password'
+    });
+    request.flush(null);
   });
 });

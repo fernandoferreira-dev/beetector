@@ -33,10 +33,10 @@
       {{ isSaving ? 'A guardar...' : 'Guardar' }}
     </button>
 
-    @if (saveMessage) {
+    @if (saveMessagetop) {
     <p role="status"
       class="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800">
-      {{ saveMessage }}
+      {{saveMessagetop}}
     </p>
     }
 
@@ -53,47 +53,53 @@
   <h1 class="text-lg font-semibold">Alternar Palavra-passe</h1>
 </section><br>
 <section class="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-  <form class="space-y-5">
+  <form #passwordForm="ngForm" (ngSubmit)="changePassword()" class="space-y-5">
     <div>
-      <label class="mb-1.5 block text-[18px] font-medium text-slate-700">
+      <label for="currentPassword" class="mb-1.5 block text-[18px] font-medium text-slate-700">
         Palavra-passe
       </label>
-      <input name="userPassword" type="password" [disabled]="!authService.currentUser"
+      <input id="currentPassword" name="currentPassword" type="password" [(ngModel)]="currentPassword"
+        autocomplete="current-password" required [disabled]="!authService.currentUser || isChangingPassword"
         class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/30 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500" />
     </div>
     <div>
-      <label class="mb-1.5 block text-[18px] font-medium text-slate-700">
+      <label for="newUserPassword" class="mb-1.5 block text-[18px] font-medium text-slate-700">
         Palavra-passe Nova
       </label>
-      <input id="newUserPassword" name="newUserPassword" type="password"
-        [disabled]="!authService.currentUser"
+      <input id="newUserPassword" name="newUserPassword" type="password" [(ngModel)]="newPassword"
+        autocomplete="new-password" required minlength="8"
+        [disabled]="!authService.currentUser || isChangingPassword"
         class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/30 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500" />
     </div>
-<div>
-      <label class="mb-1.5 block text-[18px] font-medium text-slate-700">
+    <div>
+      <label for="newUserPasswordConfirmation" class="mb-1.5 block text-[18px] font-medium text-slate-700">
         Palavra-passe Nova (Confirmar)
       </label>
       <input id="newUserPasswordConfirmation" name="newUserPasswordConfirmation" type="password"
-        [disabled]="!authService.currentUser"
+        [(ngModel)]="confirmNewPassword" autocomplete="new-password" required
+        [disabled]="!authService.currentUser || isChangingPassword"
         class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/30 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500" />
     </div>
     <button
       class="w-full rounded-lg bg-[#F59E0B] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#EC9706] focus:ring-2 focus:ring-[#F59E0B]/40 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:hover:bg-slate-300"
-      type="button" disabled>
-      Guardar
+      type="submit"
+      [disabled]="passwordForm.invalid || newPassword !== confirmNewPassword || !authService.currentUser || isChangingPassword"
+      [attr.aria-busy]="isChangingPassword">
+      {{ isChangingPassword ? 'A guardar...' : 'Guardar' }}
     </button>
 
-    @if (saveMessage) {
+    @if (passwordErrorMessage) {
+    <p role="alert"
+      class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
+      {{ passwordErrorMessage }}
+    </p>
+    }
+
+    @if (saveMessageBottom) {
     <p role="status"
       class="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800">
-      {{ saveMessage }}
+      {{ saveMessageBottom }}
     </p>
     }
   </form>
 </section> <br>
-<!--@if (authService.currentUser; as user) {
-<p>Nome: {{ user.userName }}</p>
-<p>Email: {{ user.userEmail }}</p>
-} @else {
-<p>Não foi possível obter os dados do utilizador.</p>
-}-->

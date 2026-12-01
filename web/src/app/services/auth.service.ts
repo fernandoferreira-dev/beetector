@@ -15,8 +15,9 @@ export interface UpdateUserTopPayload {
   userEmail: string;
 }
 
-export interface UpdateUserBottomPayload {
-  userPassword: string;
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
 }
 
 interface SignInResponse {
@@ -38,7 +39,7 @@ export class AuthService {
   constructor(private readonly http: HttpClient) {
     this.restoreSession();
   }
-  updateUser(payload: UpdateUserTopPayload): Observable<AuthenticatedUser> {
+  updateUserTop(payload: UpdateUserTopPayload): Observable<AuthenticatedUser> {
     if (!this.currentUser) {
       return throwError(() => new Error('Nenhum utilizador está atualmente autenticado.'));
     }
@@ -61,6 +62,21 @@ export class AuthService {
           );
         })
       );
+  }
+  changePassword(payload: ChangePasswordPayload): Observable<void> {
+    if (!this.currentUser) {
+      return throwError(() => new Error('Nenhum utilizador está atualmente autenticado.'));
+    }
+
+    const token = this.accessToken;
+    if (!token) {
+      return throwError(() => new Error('Nenhum token de acesso está disponível.'));
+    }
+
+    return this.http
+      .patch<void>(`${API_BASE_URL}/users/me/password`, payload, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
+      });
   }
 
   login(userEmail: string, userPassword: string): Observable<void> {

@@ -11,9 +11,15 @@ import { AuthService } from '../../services/auth.service';
 export class AccountComponent {
   userEmail = '';
   userName = '';
-  saveMessage = '';
+  currentPassword = '';
+  newPassword = '';
+  confirmNewPassword = '';
+  saveMessagetop = '';
+  saveMessageBottom = '';
   errorMessage = '';
+  passwordErrorMessage = '';
   isSaving = false;
+  isChangingPassword = false;
 
   constructor(public readonly authService: AuthService) {
     this.userEmail = authService.currentUser?.userEmail ?? '';
@@ -32,14 +38,14 @@ export class AccountComponent {
 
     this.isSaving = true;
     this.errorMessage = '';
-    this.saveMessage = '';
+    this.saveMessagetop = '';
 
-    this.authService.updateUser(payload).subscribe({
+    this.authService.updateUserTop(payload).subscribe({
       next: (updatedUser) => {
         this.isSaving = false;
         this.userEmail = updatedUser.userEmail;
         this.userName = updatedUser.userName;
-        this.saveMessage = 'Dados atualizados com sucesso';
+        this.saveMessagetop = 'Dados atualizados com sucesso';
       },
       error: (error: unknown) => {
         this.isSaving = false;
@@ -59,6 +65,49 @@ export class AccountComponent {
           }
         }
         this.errorMessage = 'Não foi possível guardar as alterações. Tente novamente.';
+      }
+    });
+  }
+
+  changePassword(): void {
+    if (!this.authService.currentUser || this.isChangingPassword) {
+      return;
+    }
+
+    this.passwordErrorMessage = '';
+    this.saveMessageBottom = '';
+
+    if (this.newPassword !== this.confirmNewPassword) {
+      this.passwordErrorMessage = 'As palavras-passe novas não coincidem.';
+      return;
+    }
+
+    this.isChangingPassword = true;
+    this.authService.changePassword({
+      currentPassword: this.currentPassword,
+      newPassword: this.newPassword
+    }).subscribe({
+      next: () => {
+        this.isChangingPassword = false;
+        this.currentPassword = '';
+        this.newPassword = '';
+        this.confirmNewPassword = '';
+        this.saveMessageBottom = 'Palavra-passe atualizada com sucesso';
+      },
+      error: (error: unknown) => {
+        this.isChangingPassword = false;
+        if (typeof error === 'object' && error !== null && 'status' in error) {
+          const status = error.status;
+          if (status === 400) {
+            this.passwordErrorMessage = 'A palavra-passe atual está incorreta ou a nova palavra-passe é inválida.';
+            return;
+          }
+          if (status === 401 || status === 403) {
+            this.passwordErrorMessage = 'A sessão expirou. Inicie sessão novamente.';
+            return;
+          }
+        }
+        this.passwordErrorMessage = 'Não foi possível atualizar a palavra-passe. Tente novamente.';
       }
     });
   }

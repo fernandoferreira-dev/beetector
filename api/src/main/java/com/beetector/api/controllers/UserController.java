@@ -1,6 +1,7 @@
 package com.beetector.api.controllers;
 
 import com.beetector.api.config.ApiController;
+import com.beetector.api.dtos.request.ChangePasswordRequest;
 import com.beetector.api.dtos.request.PatchUserRequest;
 import com.beetector.api.dtos.request.UpdateUserRequest;
 import com.beetector.api.dtos.response.UserResponse;
@@ -49,6 +50,15 @@ public class UserController implements ApiController {
     ) {
         UserResponse updated = userService.patchUser(authenticatedUserId(jwt), request);
         return ResponseEntity.ok(updated);
+    }
+
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        userService.changePassword(authenticatedUserId(jwt), request);
+        return ResponseEntity.noContent().build();
     }
 
     private int authenticatedUserId(Jwt jwt) {
