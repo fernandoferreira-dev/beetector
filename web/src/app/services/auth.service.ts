@@ -132,11 +132,32 @@ export class AuthService {
     const session = value as Partial<PersistedSession>;
     const user = session.user;
     return typeof session.token === 'string'
+      && this.isTokenValid(session.token)
       && typeof user === 'object'
       && user !== null
       && typeof user.userId === 'number'
       && typeof user.userName === 'string'
       && typeof user.userEmail === 'string'
       && typeof user.userCreatedAt === 'string';
+  }
+
+  private isTokenValid(token: string): boolean {
+    try {
+      const parts = token.split('.');
+      if (parts.length !== 3) {
+        return false;
+      }
+
+      const base64Payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const paddedPayload = base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, '=');
+      const payload = JSON.parse(atob(paddedPayload)) as {
+        exp?: unknown;
+      };
+      return typeof payload.exp === 'number'
+        && Number.isFinite(payload.exp)
+        && Date.now() < payload.exp * 1000;
+    } catch {
+      return false;
+    }
   }
 }

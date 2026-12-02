@@ -1,10 +1,10 @@
-<div class="flex min-h-screen flex-col bg-[#E5E5E5]">
-    <header class="p-4 flex justify-center gap-4 bg-[#F59E0B]/80">
+<div class="flex min-h-screen flex-col bg-[#E5E5E5] min-[701px]:h-screen min-[701px]:overflow-hidden">
+    <header class="shrink-0 p-4 flex justify-center gap-4 bg-[#F59E0B]/80">
         <p class="m-0 cursor-pointer" routerLink="/landing-page">Página inicial</p>
         <p class="m-0 cursor-pointer" routerLink="/login">Login</p>
     </header>
     <main
-        class="grid flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] gap-6 p-5 min-[701px]:grid-cols-[minmax(0,1fr)_minmax(0,2.8fr)] min-[701px]:grid-rows-none">
+        class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] gap-6 p-5 min-[701px]:grid-cols-[minmax(0,1fr)_minmax(0,2.8fr)] min-[701px]:grid-rows-[minmax(0,1fr)]">
         <section class="flex w-full flex-col gap-6">
             <div class="flex items-center gap-4">
                 <img class="h-14 w-14 shrink-0 object-contain" [src]="'/assets/images/account.svg'"
@@ -38,37 +38,37 @@
             </div>
         </section>
 
-        <section class="min-h-0 min-w-0" aria-live="polite">
+        <section class="min-h-0 min-w-0 min-[701px]:overflow-y-auto" aria-live="polite">
             @switch (activeSection.id) {
             @case ('account') {
             <app-account></app-account>
 
             }
             @case ('orders') {
-            <h1>Histórico de Encomendas</h1>
+            <app-order></app-order>
 
             }
             @case ('addresses') {
-            <h1>As Minhas Moradas</h1>
+            <app-household></app-household>
 
             }
             @case ('billing') {
-            <h1>Informação de Faturação</h1>
+            <app-billing></app-billing>
 
             }
             @case ('apiaries') {
-            <h1>Os Meus Apiários e Colmeias</h1>
+            <app-apiary></app-apiary>
 
             }
             @case ('map') {
-            <h1>Mapa dos Apiários</h1>
+            <app-map></app-map>
 
             }
             }
         </section>
     </main>
 
-    <footer class="p-4 text-center bg-[#F59E0B]/80">
+    <footer class="shrink-0 p-4 text-center bg-[#F59E0B]/80">
         <p class="m-0">© 2026 Diogo Rocha - Fernando Ferreira - Jaime Quaresma</p>
     </footer>
 </div>

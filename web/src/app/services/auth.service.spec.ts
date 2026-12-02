@@ -4,6 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from './api.constants';
 import { AuthService } from './auth.service';
 
+function createToken(expiration: number): string {
+  return `header.${btoa(JSON.stringify({ exp: expiration }))}.signature`;
+}
+
 describe('AuthService', () => {
   let service: AuthService;
   let httpTestingController: HttpTestingController;
@@ -24,9 +28,10 @@ describe('AuthService', () => {
   });
 
   it('restores the authenticated user and token from local storage', () => {
+    const token = createToken(Math.floor(Date.now() / 1000) + 3600);
     service.login('user@example.com', 'password').subscribe();
     httpTestingController.expectOne(`${API_BASE_URL}/auth/sign-in`).flush({
-      token: 'access-token',
+      token,
       user: {
         userId: 7,
         userName: 'Conta autenticada',
@@ -37,8 +42,26 @@ describe('AuthService', () => {
 
     const restoredService = new AuthService(TestBed.inject(HttpClient));
 
-    expect(restoredService.getAccessToken()).toBe('access-token');
+    expect(restoredService.getAccessToken()).toBe(token);
     expect(restoredService.currentUser?.userEmail).toBe('user@example.com');
+  });
+
+  it('clears an expired persisted session instead of restoring it', () => {
+    localStorage.setItem('beetector.auth.session', JSON.stringify({
+      token: createToken(Math.floor(Date.now() / 1000) - 1),
+      user: {
+        userId: 7,
+        userName: 'Conta autenticada',
+        userEmail: 'user@example.com',
+        userCreatedAt: '2026-01-01T00:00:00'
+      }
+    }));
+
+    const restoredService = new AuthService(TestBed.inject(HttpClient));
+
+    expect(restoredService.getAccessToken()).toBeNull();
+    expect(restoredService.currentUser).toBeNull();
+    expect(localStorage.getItem('beetector.auth.session')).toBeNull();
   });
 
   it('clears the persisted session on logout', () => {
