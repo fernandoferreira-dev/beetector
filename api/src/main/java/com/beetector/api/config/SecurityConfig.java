@@ -23,16 +23,27 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
+/** Configures stateless JWT security, authorization rules, CORS, and password hashing. */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
     private final String[] allowedOrigins;
 
+    /**
+     * Creates the security chain using the configured browser origins.
+     * @param allowedOrigins browser origins permitted to call the API
+     */
     public SecurityConfig(@Value("${CLIENT_URL:http://localhost:4200}") String[] allowedOrigins) {
         this.allowedOrigins = allowedOrigins;
     }
 
+    /**
+     * Builds the stateless security chain and defines public and protected routes.
+     * @param httpSecurity Spring Security's HTTP configuration builder
+     * @return the configured security filter chain
+     * @throws Exception if the security chain cannot be built
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
         return httpSecurity
@@ -51,6 +62,10 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * Restricts cross-origin API access to the configured origins and methods.
+     * @return the CORS configuration source for API routes
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         var configuration = new CorsConfiguration();
@@ -74,11 +89,18 @@ public class SecurityConfig {
         return converter;
     }
 
+    /**
+     * Exposes Spring Security's configured authentication manager.
+     * @param authenticationConfiguration Spring's authentication configuration
+     * @return the configured authentication manager
+     * @throws Exception if the authentication manager cannot be created
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception{
         return authenticationConfiguration.getAuthenticationManager();
     }
 
+    /** Provides BCrypt password hashing. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

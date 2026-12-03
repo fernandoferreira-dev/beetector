@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
+/** Persistence entity and Spring Security identity for an application user. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

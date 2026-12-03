@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+/** Creates signed JWT access tokens for authenticated users. */
 @Service
 public class TokenService {
 
@@ -22,6 +23,11 @@ public class TokenService {
         this.expirationMinutes = expirationMinutes;
     }
 
+    /**
+     * Generates an HS256 token containing the user ID, roles, and configured expiry.
+     * @param user authenticated user represented by the token
+     * @return compact signed JWT string
+     */
     public String generateToken(Users user) {
         Instant now = Instant.now();
 

@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
+/** Persistence entity for one set of sensor measurements from a hive. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -17,17 +18,18 @@ import java.util.Date;
 public class Readings {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int readingId;
-    private Integer uplinkId; // FIXME MAYBE REMOVABLE
+    private Long readingId;
+    private Long uplinkId;
     private int hiveId;
     private Date receivedAt;
-    private double temperatureC;
-    private double humidityPct;
-    private int beeCount;
-    private double audioLevelDb;
-    private double audioFreqHz;
-    private byte stateCode;
-    private byte stateWorstCode;
-    private int batteryMv;
-    private int batteryPct;
+    private Double temperatureC;
+    private Double humidityPct;
+    private Integer beeCount;
+    private Integer beeDelta;
+    private Double audioLevelDb;
+    private Integer audioFreqHz;
+    private Integer stateCode;
+    private Integer stateWorstCode;
+    private Integer batteryMv;
+    private Integer batteryPct;
 }
