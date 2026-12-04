@@ -7,14 +7,16 @@ import { BillingComponent } from './billing/billing.component';
 import { HouseholdComponent } from './household/household.component';
 import { MapComponent } from './map/map.component';
 import { OrderComponent } from './order/order.component';
+import { IconComponent } from '../../icon.component';
+import { icons } from '../../icons';
 
 const USER_MENU_SECTIONS = [
-  { id: 'account', title: 'A Minha Conta', icon: '/assets/images/account.svg' },
-  { id: 'orders', title: 'Histórico de Encomendas', icon: '/assets/images/package.svg' },
-  { id: 'addresses', title: 'As Minhas Moradas', icon: '/assets/images/home.svg' },
-  { id: 'billing', title: 'Email p/ Envio de Faturação', icon: '/assets/images/pencil.svg' },
-  { id: 'apiaries', title: 'Apiários e Colmeias', icon: '/assets/images/apiary.svg' },
-  { id: 'map', title: 'Mapa de colmeias', icon: '/assets/images/map.svg' }
+  { id: 'account', title: 'A Minha Conta', icon: icons.user },
+  { id: 'orders', title: 'Histórico de Encomendas', icon: icons.packageVariant },
+  { id: 'addresses', title: 'As Minhas Moradas', icon: icons.home },
+  { id: 'billing', title: 'Email p/ Envio de Faturação', icon: icons.emailEdit },
+  { id: 'apiaries', title: 'Apiários e Colmeias', icon: icons.bee },
+  { id: 'map', title: 'Mapa de colmeias', icon: icons.map }
 ] as const;
 
 type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
@@ -29,13 +31,15 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
     HouseholdComponent,
     BillingComponent,
     ApiaryComponent,
-    MapComponent
+    MapComponent,
+    IconComponent
   ],
   templateUrl: './user-menu.component.html'
 })
 
 export class UserMenuComponent {
   readonly menuSections = USER_MENU_SECTIONS;
+  readonly icons = icons;
   activeSection: UserMenuSection = USER_MENU_SECTIONS[0];
 
   constructor(

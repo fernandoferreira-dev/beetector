@@ -3,14 +3,17 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { IconComponent } from '../../icon.component';
+import { icons } from '../../icons';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
+  readonly icons = icons;
   passwordVisible = false;
   userEmail = '';
   userPassword = '';

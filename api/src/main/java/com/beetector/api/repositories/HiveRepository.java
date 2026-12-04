@@ -8,7 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface HiveRepository extends JpaRepository<Hives, Integer> {
+public interface HiveRepository extends JpaRepository<Hives, Long> {
 
     List<HiveResponse> findByUserId(int userId);
 

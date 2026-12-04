@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
+import { IconComponent } from '../../../icon.component';
+import { icons } from '../../../icons';
 
 interface HiveViewModel {
   id: number;
@@ -22,10 +24,12 @@ interface ApiaryViewModel {
 @Component({
   selector: 'app-apiary',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, IconComponent],
   templateUrl: './apiary.component.html'
 })
 export class ApiaryComponent {
+  readonly icons = icons;
+
   readonly sampleApiaries: ApiaryViewModel[] = [
     {
       id: 1,

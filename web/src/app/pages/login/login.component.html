@@ -24,8 +24,10 @@
                         (click)="togglePasswordVisibility()"
                         [attr.aria-label]="passwordVisible ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'"
                         [attr.aria-pressed]="passwordVisible">
-                        <img class="h-5 w-5"
-                            [src]="passwordVisible ? '/assets/images/visible.svg' : '/assets/images/hidden.svg'" alt="">
+                        <app-icon
+                            [icon]="passwordVisible ? icons.eye : icons.eyeOff"
+                            class="h-5 w-5">
+                        </app-icon>
                     </button>
                 </div>
                 <div class="flex items-center justify-between gap-3">
