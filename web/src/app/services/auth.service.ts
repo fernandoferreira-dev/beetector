@@ -50,7 +50,7 @@ export class AuthService {
     }
 
     return this.http
-      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/me`, payload, {
+      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/${this.currentUser.userId}`, payload, {
         headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
       })
       .pipe(
@@ -74,7 +74,7 @@ export class AuthService {
     }
 
     return this.http
-      .patch<void>(`${API_BASE_URL}/users/me/password`, payload, {
+      .patch<void>(`${API_BASE_URL}/users/${this.currentUser.userId}/password`, payload, {
         headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
       });
   }
