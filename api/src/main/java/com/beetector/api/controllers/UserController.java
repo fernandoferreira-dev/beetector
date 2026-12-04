@@ -8,20 +8,17 @@ import com.beetector.api.dtos.response.UserResponse;
 import com.beetector.api.services.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/users")
 public class UserController implements ApiController {
+
+    private static final String OWNER_OR_ADMIN =
+            "hasRole('ADMIN') or #userId == T(java.lang.Integer).parseInt(authentication.name)";
 
     private final UserService userService;
 
@@ -34,34 +31,31 @@ public class UserController implements ApiController {
         return userService.getAllUsers();
     }
 
-    @PutMapping("/me")
+    @PutMapping("/{userId}")
+    @PreAuthorize(OWNER_OR_ADMIN)
     public ResponseEntity<UserResponse> updateUser(
-            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable("userId") int userId,
             @Valid @RequestBody UpdateUserRequest request
     ) {
-        UserResponse updated = userService.updateUser(authenticatedUserId(jwt), request);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(userService.updateUser(userId, request));
     }
 
-    @PatchMapping("/me")
+    @PatchMapping("/{userId}")
+    @PreAuthorize(OWNER_OR_ADMIN)
     public ResponseEntity<UserResponse> patchUser(
-            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable("userId") int userId,
             @Valid @RequestBody PatchUserRequest request
     ) {
-        UserResponse updated = userService.patchUser(authenticatedUserId(jwt), request);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(userService.patchUser(userId, request));
     }
 
-    @PatchMapping("/me/password")
+    @PatchMapping("/{userId}/password")
+    @PreAuthorize(OWNER_OR_ADMIN)
     public ResponseEntity<Void> changePassword(
-            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable("userId") int userId,
             @Valid @RequestBody ChangePasswordRequest request
     ) {
-        userService.changePassword(authenticatedUserId(jwt), request);
+        userService.changePassword(userId, request);
         return ResponseEntity.noContent().build();
-    }
-
-    private int authenticatedUserId(Jwt jwt) {
-        return Integer.parseInt(jwt.getSubject());
     }
 }

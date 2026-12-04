@@ -1,8 +1,12 @@
 import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { AccountComponent } from './account.component';
-
+import { AccountComponent } from './account/account.component';
+import { ApiaryComponent } from './apiary/apiary.component';
+import { BillingComponent } from './billing/billing.component';
+import { HouseholdComponent } from './household/household.component';
+import { MapComponent } from './map/map.component';
+import { OrderComponent } from './order/order.component';
 
 const USER_MENU_SECTIONS = [
   { id: 'account', title: 'A Minha Conta', icon: '/assets/images/account.svg' },
@@ -18,7 +22,15 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
 @Component({
   selector: 'app-user-menu',
   standalone: true,
-  imports: [RouterLink, AccountComponent],
+  imports: [
+    RouterLink,
+    AccountComponent,
+    OrderComponent,
+    HouseholdComponent,
+    BillingComponent,
+    ApiaryComponent,
+    MapComponent
+  ],
   templateUrl: './user-menu.component.html'
 })
 

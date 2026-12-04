@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
+/** Persistence entity for a monitored beehive and its ownership and location. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

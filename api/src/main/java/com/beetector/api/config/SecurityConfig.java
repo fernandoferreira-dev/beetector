@@ -23,16 +23,27 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
+/** Configures stateless JWT security, authorization rules, CORS, and password hashing. */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-    private final String clientUrls;
+    private final String[] allowedOrigins;
 
-    public SecurityConfig(@Value("${CLIENT_URL:http://localhost:4200}") String clientUrls) {
-        this.clientUrls = clientUrls;
+    /**
+     * Creates the security chain using the configured browser origins.
+     * @param allowedOrigins browser origins permitted to call the API
+     */
+    public SecurityConfig(@Value("${CLIENT_URL:http://localhost:4200}") String[] allowedOrigins) {
+        this.allowedOrigins = allowedOrigins;
     }
 
+    /**
+     * Builds the stateless security chain and defines public and protected routes.
+     * @param httpSecurity Spring Security's HTTP configuration builder
+     * @return the configured security filter chain
+     * @throws Exception if the security chain cannot be built
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception{
         return httpSecurity
@@ -51,25 +62,21 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * Restricts cross-origin API access to the configured origins and methods.
+     * @return the CORS configuration source for API routes
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        var source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/api/**", corsConfiguration());
-        return source;
-    }
-
-    CorsConfiguration corsConfiguration() {
         var configuration = new CorsConfiguration();
-        var allowedOrigins = Arrays.stream(clientUrls.split(","))
-                .map(String::trim)
-                .filter(origin -> !origin.isEmpty())
-                .toList();
-        configuration.setAllowedOrigins(allowedOrigins.isEmpty()
-                ? List.of("http://localhost:4200")
-                : allowedOrigins);
+        configuration.setAllowedOrigins(List.of(allowedOrigins));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
-        return configuration;
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setMaxAge(3600L); // cache do preflight: 1h
+
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
     }
 
     private JwtAuthenticationConverter jwtAuthenticationConverter() {
@@ -82,11 +89,18 @@ public class SecurityConfig {
         return converter;
     }
 
+    /**
+     * Exposes Spring Security's configured authentication manager.
+     * @param authenticationConfiguration Spring's authentication configuration
+     * @return the configured authentication manager
+     * @throws Exception if the authentication manager cannot be created
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception{
         return authenticationConfiguration.getAuthenticationManager();
     }
 
+    /** Provides BCrypt password hashing. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

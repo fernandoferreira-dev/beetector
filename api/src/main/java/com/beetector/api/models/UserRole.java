@@ -2,6 +2,7 @@ package com.beetector.api.models;
 
 import lombok.Getter;
 
+/** Roles assigned to user accounts for authorization. */
 @Getter
 public enum UserRole {
     USER("user"),

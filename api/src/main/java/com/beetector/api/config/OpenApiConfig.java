@@ -7,8 +7,10 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/** Configures the OpenAPI document's bearer JWT security scheme. */
 @Configuration
 public class OpenApiConfig {
+    /** Builds the OpenAPI metadata and applies bearer authentication to operations. */
     @Bean
     public OpenAPI openAPI() {
         return new OpenAPI()

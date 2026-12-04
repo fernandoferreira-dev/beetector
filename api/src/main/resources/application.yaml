@@ -15,6 +15,8 @@ server:
   port: ${SERVER_PORT:8080}
 
 app:
-   jwt:
-     secret: ${JWT_SECRET}
-     expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+  ttn:
+    webhook-secret: ${TTN_WEBHOOK_SECRET}
