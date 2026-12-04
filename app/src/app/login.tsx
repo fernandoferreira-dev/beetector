@@ -6,27 +6,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BeeIcon from '../../assets/images/bee.svg';
 import HiddenIcon from '../../assets/images/hidden.svg';
 import VisibleIcon from '../../assets/images/visible.svg';
-import { setCurrentUserId } from '@/services/auth-session';
+import { setCurrentAccessToken, setCurrentUserId } from '@/services/auth-session';
 
 interface LoginResponse {
+    token: string;
     user: {
-        id: number;
-        email: string;
+        userId: number;
+        userEmail: string;
     };
 }
 
 function isLoginResponse(value: unknown): value is LoginResponse {
-    if (typeof value !== 'object' || value === null || !('user' in value)) {
+    if (typeof value !== 'object' || value === null || !('token' in value) || !('user' in value)) {
         return false;
     }
 
     const user = value.user;
-    return typeof user === 'object'
+    return typeof value.token === 'string'
+        && typeof user === 'object'
         && user !== null
-        && 'id' in user
-        && typeof user.id === 'number'
-        && 'email' in user
-        && typeof user.email === 'string';
+        && 'userId' in user
+        && typeof user.userId === 'number'
+        && 'userEmail' in user
+        && typeof user.userEmail === 'string';
 }
 
 function getApiError(value: unknown): string | null {
@@ -89,16 +91,17 @@ export default function LoginScreen() {
 
             if (!response.ok) {
                 setError(response.status === 401
-                    ? 'Email ou palavra-passe incorretos.'
+                    ? 'Email ou palavra-passe incorretos. '
                     : getApiError(responseBody) ?? 'Não foi possível iniciar sessão. Tenta novamente.');
                 return;
             }
 
             if (!isLoginResponse(responseBody)) {
-                throw new Error('A resposta de login do servidor é inválida.');
+                throw new Error('A resposta de login do servidor é inválida ou não contém o ID do utilizador.');
             }
 
-            setCurrentUserId(responseBody.user.id);
+            setCurrentUserId(responseBody.user.userId);
+            setCurrentAccessToken(responseBody.token);
             router.replace('/tabs');
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Não foi possível entrar. Tenta novamente.');

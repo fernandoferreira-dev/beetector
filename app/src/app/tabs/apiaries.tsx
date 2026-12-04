@@ -15,7 +15,7 @@ import MagnifyIcon from "@iconify-icons/mdi/magnify";
 import BeeIcon from "@iconify-icons/roentgen/bee";
 
 import { AppIcon } from "@/components/utilities/AppIcon";
-import { getCurrentUserId } from "@/services/auth-session";
+import { getCurrentAccessToken, getCurrentUserId } from "@/services/auth-session";
 
 type Hive = {
   hiveId: number;
@@ -117,12 +117,13 @@ export default function ApiariesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
   const userId = getCurrentUserId();
+  const accessToken = getCurrentAccessToken();
 
   useEffect(() => {
     let active = true;
 
     async function loadHives() {
-      if (userId === null) {
+      if (userId === null || accessToken === null) {
         setError("Inicia sessão para consultar as tuas colmeias.");
         setLoading(false);
         return;
@@ -140,10 +141,13 @@ export default function ApiariesScreen() {
 
       try {
         const response = await fetch(`${apiUrl}/api/users/${userId}/hives`, {
-          headers: { Accept: "application/json" },
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
         });
         if (!response.ok) {
-          throw new Error(`Não foi possível carregar as colmeias.`);
+          throw new Error(`Não foi possível carregar as colmeias. Código de estado HTTP: ${response.status}`);
         }
 
         const responseBody: unknown = await response.json();
@@ -175,7 +179,7 @@ export default function ApiariesScreen() {
     return () => {
       active = false;
     };
-  }, [reloadCount, userId]);
+  }, [accessToken, reloadCount, userId]);
 
   const visibleHives = useMemo(() => {
     const query = search.trim().toLowerCase();
