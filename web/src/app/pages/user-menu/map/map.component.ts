@@ -5,4 +5,5 @@ import { Component } from '@angular/core';
   standalone: true,
   templateUrl: './map.component.html'
 })
-export class MapComponent {}
+export class MapComponent {
+}
