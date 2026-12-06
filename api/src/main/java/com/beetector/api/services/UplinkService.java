@@ -87,10 +87,9 @@ public class UplinkService {
             reading.setUplinkId(uplink.getUplinkId());
             reading.setHiveId(hive.getHiveId());
             reading.setReceivedAt(receivedAt);
-            reading.setTemperatureC(h.temperature());
+            reading.setTemperature(h.temperature());
             reading.setHumidityPct(h.humidity());
             reading.setBeeCount(h.beeCount());
-            reading.setBeeDelta(beeDelta(previous, h.beeCount()));
             reading.setAudioLevelDb(h.soundDbfs());
             reading.setAudioFreqHz(h.freqHz());
             reading.setStateCode(h.stateLastCode());
@@ -115,9 +114,5 @@ public class UplinkService {
         }
     }
 
-    // contador de 16 bits: se desceu, assume-se reinício do C6 e o valor atual já é o delta
-    private Integer beeDelta(Readings previous, Integer current) {
-        if (previous == null || previous.getBeeCount() == null || current == null) return null;
-        return current >= previous.getBeeCount() ? current - previous.getBeeCount() : current;
-    }
+    
 }

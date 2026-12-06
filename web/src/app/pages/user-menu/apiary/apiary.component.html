@@ -8,62 +8,82 @@
     </header>
 
     <section aria-label="Lista de apiários" class="space-y-3">
-        <ng-container *ngIf="sampleApiaries.length > 0; else noApiaries">
-        <article *ngFor="let apiary of sampleApiaries; trackBy: trackApiary"
-            class="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">
-            <button type="button" (click)="toggleApiary(apiary)"
-                [attr.aria-expanded]="apiary.expanded"
-                [attr.aria-controls]="'apiary-hives-' + apiary.id"
-                class="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-50">
-                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50">
-                    <app-icon [icon]="icons.bee" class="h-8 w-8" />
-                </span>
+        <p *ngIf="loading" class="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            A carregar apiários...
+        </p>
 
-                <span class="min-w-0 flex-1">
-                    <span class="block truncate font-semibold text-slate-900">{{ apiary.name }}</span>
-                    <span class="mt-1 block text-sm text-slate-500">
-                        GPS: {{ apiary.latitude ?? '—' }}, {{ apiary.longitude ?? '—' }}
-                    </span>
-                    <span class="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                        {{ apiary.hives.length }} {{ apiary.hives.length === 1 ? 'colmeia' : 'colmeias' }}
-                    </span>
-                </span>
-
-                <app-icon [icon]="icons.chevronRight"
-                    class="h-5 w-5 text-slate-500 transition-transform duration-200"
-                    [style.transform]="apiary.expanded ? 'rotate(-90deg)' : 'rotate(0deg)'">
-                </app-icon>
+        <div *ngIf="!loading && errorMessage" role="alert"
+            class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p>{{ errorMessage }}</p>
+            <button type="button" (click)="loadApiaries()"
+                class="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700">
+                Tentar novamente
             </button>
+        </div>
 
-            <div [id]="'apiary-hives-' + apiary.id" [class.hidden]="!apiary.expanded"
-                class="space-y-3 border-t border-slate-200 bg-slate-50 p-3">
-                <ng-container *ngIf="apiary.hives.length > 0; else noHives">
-                <article *ngFor="let hive of apiary.hives; trackBy: trackHive"
-                    class="flex items-center gap-3 rounded-xl border border-amber-300 bg-[#F7EEDC] p-3">
-                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-white/70">
-                        <app-icon [icon]="icons.hive" class="h-8 w-8" />
-                    </span>
+        <ng-container *ngIf="!loading && !errorMessage">
+            <ng-container *ngIf="apiaries.length > 0; else noApiaries">
+                <article *ngFor="let apiary of apiaries; trackBy: trackApiary"
+                    class="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">
+                    <button type="button" (click)="toggleApiary(apiary)" [attr.aria-expanded]="apiary.expanded"
+                        [attr.aria-controls]="'apiary-hives-' + apiary.id"
+                        class="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-50">
+                        <span
+                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50">
+                            <app-icon [icon]="icons.bee" class="h-8 w-8" />
+                        </span>
 
-                    <div class="min-w-0 flex-1">
-                        <h2 class="truncate text-sm font-semibold text-slate-900">{{ hive.name }}</h2>
-                        <p class="mt-0.5 text-xs text-slate-600">Estado atual: {{ hive.currentStatus ?? '—' }}</p>
-                        <p class="text-xs text-slate-600">
-                            Temp/Hum: {{ hive.temperatureC ?? '—' }}°C / {{ hive.humidityPercent ?? '—' }}%
-                        </p>
-                        <p class="text-xs text-slate-500">Passagens: {{ hive.passagesPerHour ?? '—' }}/h</p>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate font-semibold text-slate-900">{{ apiary.name }}</span>
+                            <span class="mt-1 block text-sm text-slate-500">
+                                GPS: {{ apiary.latitude ?? '—' }}, {{ apiary.longitude ?? '—' }}
+                            </span>
+                            <span class="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                                {{ apiary.hives.length }} {{ apiary.hives.length === 1 ? 'colmeia' : 'colmeias' }}
+                            </span>
+                        </span>
+
+                        <app-icon [icon]="icons.chevronRight"
+                            class="h-5 w-5 text-slate-500 transition-transform duration-200"
+                            [style.transform]="apiary.expanded ? 'rotate(-90deg)' : 'rotate(0deg)'">
+                        </app-icon>
+                    </button>
+
+                    <div [id]="'apiary-hives-' + apiary.id" [class.hidden]="!apiary.expanded"
+                        class="space-y-3 border-t border-slate-200 bg-slate-50 p-3">
+                        <ng-container *ngIf="apiary.hives.length > 0; else noHives">
+                            <article *ngFor="let hive of apiary.hives; trackBy: trackHive"
+                                class="flex items-center gap-3 rounded-xl border border-amber-300 bg-[#F7EEDC] p-3">
+                                <span
+                                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-white/70">
+                                    <app-icon [icon]="icons.hive" class="h-8 w-8" />
+                                </span>
+
+                                <div class="min-w-0 flex-1">
+                                    <h2 class="truncate text-sm font-semibold text-slate-900">{{ hive.name }}</h2>
+                                    <p class="mt-0.5 text-xs text-slate-600">Estado atual: {{ hive.currentStatus ?? '—'
+                                        }}</p>
+                                    <p class="text-xs text-slate-600">
+                                        Temp/Hum: {{ hive.temperature ?? '—' }}°C / {{ hive.humidityPercent ?? '—' }}%
+                                    </p>
+                                    <p class="text-xs text-slate-500">Passagens: {{ hive.passagesPerHour ?? '—' }}/h</p>
+                                </div>
+                            </article>
+                        </ng-container>
+                        <ng-template #noHives>
+                            <p class="rounded-lg bg-white p-4 text-sm text-slate-500">Este apiário ainda não tem
+                                colmeias.</p>
+                        </ng-template>
                     </div>
                 </article>
-                </ng-container>
-                <ng-template #noHives>
-                    <p class="rounded-lg bg-white p-4 text-sm text-slate-500">Este apiário ainda não tem colmeias.</p>
-                </ng-template>
-            </div>
-        </article>
+            </ng-container>
+
+            <ng-template #noApiaries>
+                <p
+                    class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+                    Ainda não existem apiários para apresentar.
+                </p>
+            </ng-template>
         </ng-container>
-        <ng-template #noApiaries>
-            <p class="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-                Ainda não existem apiários para apresentar.
-            </p>
-        </ng-template>
     </section>
 </div>

@@ -6,8 +6,8 @@ import com.beetector.api.models.Readings;
 public record ApiaryHiveResponse(
         int hiveId,
         String hiveName,
-        double hiveLat,
-        double hiveLon,
+        Double hiveLat,
+        Double hiveLon,
         Integer batteryPercentage,
         boolean favorite,
         ReadingResponse latestReading

@@ -7,10 +7,9 @@ import java.util.Date;
 /**
  * Sensor measurements and status values exposed for a hive reading.
  * @param receivedAt reading receipt time
- * @param temperatureC measured temperature in degrees Celsius
+ * @param temperature measured temperature in degrees Celsius
  * @param humidityPct measured relative humidity percentage
  * @param beeCount reported cumulative bee count
- * @param beeDelta change in bee count since the previous reading
  * @param audioLevelDb measured audio level in dBFS
  * @param audioFreqHz reported audio frequency in hertz
  * @param stateCode latest hive state code
@@ -19,10 +18,9 @@ import java.util.Date;
  */
 public record ReadingResponse(
         Date receivedAt,
-        Double temperatureC,
+        Double temperature,
         Double humidityPct,
         Integer beeCount,
-        Integer beeDelta,
         Double audioLevelDb,
         Integer audioFreqHz,
         Integer stateCode,
@@ -37,10 +35,9 @@ public record ReadingResponse(
     public static ReadingResponse fromEntity(Readings readings){
         return new ReadingResponse(
                 readings.getReceivedAt(),
-                readings.getTemperatureC(),
+                readings.getTemperature(),
                 readings.getHumidityPct(),
                 readings.getBeeCount(),
-                readings.getBeeDelta(),
                 readings.getAudioLevelDb(),
                 readings.getAudioFreqHz(),
                 readings.getStateCode(),

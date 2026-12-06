@@ -1,25 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
-
-interface HiveViewModel {
-  id: number;
-  name: string;
-  currentStatus: string | null;
-  temperatureC: number | null;
-  humidityPercent: number | null;
-  passagesPerHour: number | null;
-}
-
-interface ApiaryViewModel {
-  id: number;
-  name: string;
-  latitude: number | null;
-  longitude: number | null;
-  expanded: boolean;
-  hives: HiveViewModel[];
-}
+import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services/apiary.service';
 
 @Component({
   selector: 'app-apiary',
@@ -27,28 +11,39 @@ interface ApiaryViewModel {
   imports: [CommonModule, IconComponent],
   templateUrl: './apiary.component.html'
 })
-export class ApiaryComponent {
+export class ApiaryComponent implements OnInit {
+  private readonly apiaryService = inject(ApiaryService);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly icons = icons;
 
-  readonly sampleApiaries: ApiaryViewModel[] = [
-    {
-      id: 1,
-      name: 'L9 HeadQuarters',
-      latitude: null,
-      longitude: null,
-      expanded: true,
-      hives: [
-        {
-          id: 1,
-          name: 'Fernando -1',
-          currentStatus: null,
-          temperatureC: null,
-          humidityPercent: null,
-          passagesPerHour: null
+  apiaries: ApiaryViewModel[] = [];
+  loading = false;
+  errorMessage: string | null = null;
+
+  ngOnInit(): void {
+    this.loadApiaries();
+  }
+
+  loadApiaries(): void {
+    this.loading = true;
+    this.errorMessage = null;
+
+    this.apiaryService
+      .getApiaries()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.apiaries = data;
+          this.loading = false;
+        },
+        error: (err: unknown) => {
+          this.errorMessage =
+            err instanceof Error ? err.message : 'Não foi possível carregar os apiários.';
+          this.loading = false;
         }
-      ]
-    }
-  ];
+      });
+  }
 
   toggleApiary(apiary: ApiaryViewModel): void {
     apiary.expanded = !apiary.expanded;
