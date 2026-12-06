@@ -9,7 +9,22 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Estimates the net bee balance of a hive from non-directional passage counts (see saldo.md). */
+/**
+ * Estimates the net hive population delta using a deterministic heuristic model.
+ *
+ * <p><strong>Rationale:</strong> Due to hardware constraints, the entrance sensor
+ * captures non-directional passage counts (N) without distinguishing incoming
+ * from outgoing bees. In the absence of labeled ground-truth data required to fit
+ * a statistical distribution, directionality weights D(h) are derived from the
+ * circadian foraging behavior of <em>Apis mellifera</em>.
+ *
+ * <p><strong>Limitations:</strong> Does not account for meteorological anomalies,
+ * swarming events, or variance/confidence bounds. The cumulative daily balance
+ * must be reset at 00:00 to prevent drift error.
+ *
+ * @see <a href="../../docs/hive-flux-heuristic-model.en.md">Heuristic Model Documentation (EN)</a>
+ * @see <a href="../../docs/hive-flux-heuristic-model.pt.md">Documentação do Modelo Heurístico (PT)</a>
+ */
 public final class BeeBalance {
 
     public static final ZoneId ZONE = ZoneId.of("Europe/Lisbon");
