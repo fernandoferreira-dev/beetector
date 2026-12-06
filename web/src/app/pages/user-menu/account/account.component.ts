@@ -1,14 +1,18 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../icon.component';
+import { icons } from '../../../icons';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './account.component.html'
 })
 export class AccountComponent {
+  readonly icons = icons;
+
   userEmail = '';
   userName = '';
   currentPassword = '';

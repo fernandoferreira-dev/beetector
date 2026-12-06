@@ -89,7 +89,7 @@ describe('AuthService', () => {
       userEmail: 'new@example.com'
     }).subscribe();
 
-    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/me`);
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/7`);
     expect(request.request.method).toBe('PATCH');
     expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
     expect(request.request.body).toEqual({
@@ -129,7 +129,7 @@ describe('AuthService', () => {
       newPassword: 'new-password'
     }).subscribe();
 
-    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/me/password`);
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/users/7/password`);
     expect(request.request.method).toBe('PATCH');
     expect(request.request.headers.get('Authorization')).toBe('Bearer access-token');
     expect(request.request.body).toEqual({

@@ -14,9 +14,9 @@ import com.beetector.api.models.Hives;
 public record HiveResponse(
         int hiveId,
         String hiveName,
-        double hiveLat,
-        double hiveLon,
-        Integer batteryPercentage, // FIXME Change to Short when pallet stops sending null
+        Double hiveLat,
+        Double hiveLon,
+        Integer batteryPercentage,
         boolean favorite
 ) {
     /**

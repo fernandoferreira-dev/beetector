@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map, tap, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.constants';
@@ -50,11 +50,10 @@ export class AuthService {
     }
 
     return this.http
-      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/me`, payload, {
-        headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
-      })
+      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/${this.currentUser.userId}`, payload)
       .pipe(
         tap((updatedUser) => {
+          if(!this.accessToken) return;
           this.currentUser = updatedUser;
           localStorage.setItem(
             AuthService.sessionStorageKey,
@@ -74,9 +73,7 @@ export class AuthService {
     }
 
     return this.http
-      .patch<void>(`${API_BASE_URL}/users/me/password`, payload, {
-        headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
-      });
+      .patch<void>(`${API_BASE_URL}/users/${this.currentUser.userId}/password`, payload);
   }
 
   login(userEmail: string, userPassword: string): Observable<void> {

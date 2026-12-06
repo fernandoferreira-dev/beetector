@@ -1,9 +1,9 @@
 <section class="flex items-center gap-2">
-  <img class="h-10 w-10 shrink-0 object-contain" [src]="'/assets/images/account.svg'" alt="Ícone de perfil" />
+  <app-icon [icon]="icons.user" class="h-10 w-10" />
   <h1 class="text-lg font-semibold">A Minha Conta</h1>
 </section><br>
 <section class="flex items-center gap-2">
-  <img class="h-10 w-10 shrink-0 object-contain" [src]="'/assets/images/file-security.svg'" alt="Ícone de perfil" />
+  <app-icon [icon]="icons.shieldAccount" class="h-10 w-10" />
   <h1 class="text-lg font-semibold">Dados Pessoais</h1>
 </section><br>
 <section class="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -49,7 +49,7 @@
   </form>
 </section> <br>
 <section class="flex items-center gap-2">
-  <img class="h-10 w-10 shrink-0 object-contain" [src]="'/assets/images/padlock.svg'" alt="Ícone de perfil" />
+  <app-icon [icon]="icons.lock" class="h-10 w-10" />
   <h1 class="text-lg font-semibold">Alternar Palavra-passe</h1>
 </section><br>
 <section class="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">

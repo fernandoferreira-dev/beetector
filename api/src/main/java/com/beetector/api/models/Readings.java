@@ -22,10 +22,9 @@ public class Readings {
     private Long uplinkId;
     private int hiveId;
     private Date receivedAt;
-    private Double temperatureC;
+    private Double temperature;
     private Double humidityPct;
     private Integer beeCount;
-    private Integer beeDelta;
     private Double audioLevelDb;
     private Integer audioFreqHz;
     private Integer stateCode;
