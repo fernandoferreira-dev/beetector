@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient} from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.constants';
@@ -61,13 +61,11 @@ export class ApiaryService {
     const userId = this.authService.currentUser?.userId;
     const token = this.authService.getAccessToken();
     if (userId === undefined || !token) {
-      return throwError(() => new Error('É necessário iniciar sessão para carregar as apiárias.'));
+      return throwError(() => new Error('É necessário iniciar sessão para carregar os apiários.'));
     }
 
     return this.http
-      .get<ApiaryApiDto[]>(`${API_BASE_URL}/users/${userId}/apiaries`, {
-        headers: new HttpHeaders({ Authorization: `Bearer ${token}` })
-      })
+      .get<ApiaryApiDto[]>(`${API_BASE_URL}/users/${userId}/apiaries`)
       .pipe(
         map((items) =>
           items.map((item, index) => ({
@@ -82,7 +80,7 @@ export class ApiaryService {
               currentStatus: hive.latestReading?.stateCode?.toString() ?? null,
               temperature: hive.latestReading?.temperature ?? null,
               humidityPercent: hive.latestReading?.humidityPct ?? null,
-              passagesPerHour: null
+              passagesPerHour: hive.latestReading?.beeCount ?? null
             }))
           }))
         )
