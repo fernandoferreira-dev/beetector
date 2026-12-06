@@ -20,4 +20,6 @@ public interface HiveRepository extends JpaRepository<Hives, Long> {
         Integer userId,
         Collection<Integer> apiaryIds
     );
+
+    Optional<Hives> findByHiveIdAndUserId(int hiveId, int userId); // FIXME procurar alternativa
 }

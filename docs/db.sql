@@ -113,9 +113,10 @@ create table readings (
     uplink_id bigint not null,
     hive_id int not null,
     received_at datetime(3) not null,
-    temperature decimal(4,1),
+    temperature_c decimal(4,1),
     humidity_pct decimal(4,1),
-    bee_count smallint unsigned,                   -- contador acumulado (volta a 0 aos 65535 ou ao reiniciar o C6)          -- passagens desde a leitura anterior (calculado no backend)
+    bee_count smallint unsigned,                   -- contador acumulado (volta a 0 aos 65535 ou ao reiniciar o C6)
+    bee_delta smallint unsigned null,              -- passagens desde a leitura anterior (calculado no backend)
     audio_level_db decimal(5,1),                   -- pico de som (dBFS) desde o uplink anterior
     audio_freq_hz smallint unsigned,
     state_code tinyint unsigned null,              -- 0 SEM_SINAL, 1 CALMA, 2 ATIVA, 3 SEM_RAINHA, 4 ALARME

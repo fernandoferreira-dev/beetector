@@ -6,19 +6,17 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record ApiaryResponse(
-        int apiaryId,
-        String apiaryName,
-        BigDecimal apiaryLat,
-        BigDecimal apiaryLon,
-        List<ApiaryHiveResponse> hives) {
-    public static ApiaryResponse fromEntity(
-            Apiary apiary,
-            List<ApiaryHiveResponse> hives) {
+    int apiaryId,
+    String apiaryName,
+    BigDecimal apiaryLat,
+    BigDecimal apiaryLon,
+    List<HiveResponse> hives) {
+    public static ApiaryResponse fromEntity(Apiary apiary, List<HiveResponse> hives) {
         return new ApiaryResponse(
-                apiary.getApiaryId(),
-                apiary.getApiaryName(),
-                apiary.getApiaryLat(),
-                apiary.getApiaryLon(),
-                hives);
+            apiary.getApiaryId(),
+            apiary.getApiaryName(),
+            apiary.getApiaryLat(),
+            apiary.getApiaryLon(),
+            hives);
     }
 }
