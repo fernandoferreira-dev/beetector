@@ -22,7 +22,7 @@ import java.util.List;
  * swarming events, or variance/confidence bounds. The cumulative daily balance
  * must be reset at 00:00 to prevent drift error.
  *
- * @see <a href="../../docs/hive-flux-heuristic-model.en.md">Heuristic Model Documentation (EN)</a>
+ * @see <a href="../../docs/hive-flux-heuristic-model.md">Heuristic Model Documentation (EN)</a>
  * @see <a href="../../docs/hive-flux-heuristic-model.pt.md">Documentação do Modelo Heurístico (PT)</a>
  */
 public final class BeeBalance {
