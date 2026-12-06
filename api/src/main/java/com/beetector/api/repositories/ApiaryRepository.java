@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ApiaryRepository extends JpaRepository<Apiary, Integer> {
-    List<Apiary> findByUserIdOrderByApiaryNameAsc(Integer userId);
+    List<Apiary> findByUserId(Integer userId);
 }
