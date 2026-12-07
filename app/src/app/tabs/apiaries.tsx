@@ -200,9 +200,15 @@ function FilterChip({
 function HiveCard({
   hive,
   onRetry,
+  onToggleFavorite,
+  favoriteUpdating,
+  favoriteError,
 }: {
   hive: HiveWithReading;
   onRetry: () => void;
+  onToggleFavorite: (hiveId: number, favorite: boolean) => void;
+  favoriteUpdating: boolean;
+  favoriteError: string | null;
 }) {
   const reading = hive.latestReading;
   const batteryPercentage = reading?.batteryPct ?? hive.batteryPercentage;
@@ -233,6 +239,11 @@ function HiveCard({
           Bateria:{" "}
           {batteryPercentage === null ? "N/D" : `${batteryPercentage}%`}
         </Text>
+        {favoriteError ? (
+          <Text className="text-xs text-[#B42318]">
+            Não foi possível atualizar favorito: {favoriteError}
+          </Text>
+        ) : null}
         {hive.readingError ? (
           <View>
             <Text className="text-sm text-[#B42318]">
@@ -277,6 +288,35 @@ function HiveCard({
       </View>
 
       <Text className="ml-2 text-xl text-gray-500">&gt;</Text>
+      <Pressable
+        onPress={() => onToggleFavorite(hive.hiveId, !hive.favorite)}
+        disabled={favoriteUpdating}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          hive.favorite
+            ? "Remover colmeia dos favoritos"
+            : "Adicionar colmeia aos favoritos"
+        }
+        accessibilityState={{
+          selected: hive.favorite,
+          disabled: favoriteUpdating,
+        }}
+        className="ml-2"
+      >
+        {favoriteUpdating ? (
+          <ActivityIndicator size="small" color="#F5B400" />
+        ) : (
+          <>
+            {/* //beeicon como placeholder */}
+            <AppIcon
+              icon={BeeIcon}
+              size={18}
+              color={hive.favorite ? "#F5B400" : "#9CA3AF"}
+            />
+          </>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -284,9 +324,16 @@ function HiveCard({
 function ApiaryCard({
   apiary,
   onRetry,
+  onToggleFavorite,
+  updatingHiveIds,
+  favoriteErrors,
+
 }: {
   apiary: ApiaryWithReadings;
   onRetry: () => void;
+  onToggleFavorite: (hiveId: number, favorite: boolean) => void;
+  updatingHiveIds: Set<number>;
+  favoriteErrors: Record<number, string>;
 }) {
   const [expanded, setExpanded] = useState(true);
 
@@ -349,7 +396,14 @@ function ApiaryCard({
         <View className="bg-[#F3F3F3] px-2 pb-1 pt-2">
           {apiary.hives.length > 0 ? (
             apiary.hives.map((hive) => (
-              <HiveCard key={hive.hiveId} hive={hive} onRetry={onRetry} />
+              <HiveCard
+                key={hive.hiveId}
+                hive={hive}
+                onRetry={onRetry}
+                onToggleFavorite={onToggleFavorite}
+                favoriteUpdating={updatingHiveIds.has(hive.hiveId)}
+                favoriteError={favoriteErrors[hive.hiveId] ?? null}
+              />
             ))
           ) : (
             <Text className="mb-2 rounded-lg border border-[#EBD5A8] bg-[#F4E9D6] p-3 text-sm text-gray-500">
@@ -369,8 +423,84 @@ export default function ApiariesScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [updatingHiveIds, setUpdatingHiveIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const [favoriteErrors, setFavoriteErrors] = useState<Record<number, string>>(
+    {},
+  );
   const userId = getCurrentUserId();
   const accessToken = getCurrentAccessToken();
+
+  async function updateHiveFavorite(hiveId: number, favorite: boolean) {
+    if (userId === null || accessToken === null) {
+      setFavoriteErrors((current) => ({
+        ...current,
+        [hiveId]: "Inicia sessão para alterar os favoritos.",
+      }));
+      return;
+    }
+
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
+      /\/+$/,
+      "",
+    );
+    if (!apiUrl) {
+      setFavoriteErrors((current) => ({
+        ...current,
+        [hiveId]: "O URL da API não está configurado.",
+      }));
+      return;
+    }
+
+    setUpdatingHiveIds((current) => new Set(current).add(hiveId));
+    setFavoriteErrors((current) => {
+      const next = { ...current };
+      delete next[hiveId];
+      return next;
+    });
+
+    try {
+      const response = await fetch(
+        `${apiUrl}/api/users/${userId}/hives/${hiveId}/favorite`,
+        {
+          method: "PATCH",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ favorite }),
+        },
+      );
+      if (!response.ok) {
+        throw new Error(`Código de estado HTTP: ${response.status}`);
+      }
+
+      setApiaries((current) =>
+        current.map((apiary) => ({
+          ...apiary,
+          hives: apiary.hives.map((hive) =>
+            hive.hiveId === hiveId ? { ...hive, favorite } : hive,
+          ),
+        })),
+      );
+    } catch (updateError) {
+      setFavoriteErrors((current) => ({
+        ...current,
+        [hiveId]:
+          updateError instanceof Error
+            ? updateError.message
+            : "Erro desconhecido.",
+      }));
+    } finally {
+      setUpdatingHiveIds((current) => {
+        const next = new Set(current);
+        next.delete(hiveId);
+        return next;
+      });
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -561,6 +691,11 @@ export default function ApiariesScreen() {
             <ApiaryCard
               apiary={item}
               onRetry={() => setReloadCount((count) => count + 1)}
+              onToggleFavorite={(hiveId, favorite) => {
+                void updateHiveFavorite(hiveId, favorite);
+              }}
+              updatingHiveIds={updatingHiveIds}
+              favoriteErrors={favoriteErrors}
             />
           )}
           ListEmptyComponent={

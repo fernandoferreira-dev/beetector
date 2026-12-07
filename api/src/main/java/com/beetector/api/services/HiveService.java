@@ -2,9 +2,12 @@ package com.beetector.api.services;
 
 import com.beetector.api.dtos.response.HiveResponse;
 import com.beetector.api.exceptions.UserNotFoundException;
+import com.beetector.api.models.Hives;
 import com.beetector.api.repositories.HiveRepository;
 import com.beetector.api.repositories.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -47,5 +50,19 @@ public class HiveService {
         }
 
         return hiveRepository.findByUserIdAndFavoriteTrue(userId);
+    }
+
+    /**
+     * Sets whether a hive owned by the user is a favourite.
+     * @throws ResponseStatusException if the hive is not owned by the user
+     */
+    public HiveResponse setHiveFavorite(int userId, int hiveId, boolean favorite) {
+        //procurar a colmeia
+        Hives hive = hiveRepository.findByHiveIdAndUserId(hiveId, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada"));
+        //mudar a flag do facvorite
+        hive.setFavorite(favorite);
+        //retornar a resposta
+        return HiveResponse.fromEntity(hiveRepository.save(hive));
     }
 }
