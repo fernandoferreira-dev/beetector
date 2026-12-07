@@ -1,6 +1,5 @@
-// Mostra as colmeias devolvidas pela API; a API ainda não disponibiliza dados de apiários ou telemetria.
-// Endpoints em falta: GET /api/users/{userId}/apiaries, POST /api/users/{userId}/apiaries, PATCH /api/apiaries/{apiaryId}, GET /api/hives/{hiveId}/telemetry.
-
+// Mostra as colmeias e as últimas leituras devolvidas pela API.
+// os filtros (Todos / Alarme / Calma / Ativa) e o botão "Novo Apiário" são placeholder do figma: so mudam estado local / ainda nao fazem nada.
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,19 +10,50 @@ import {
   TextInput,
   View,
 } from "react-native";
+import HiveIcon from "@iconify-icons/mdi/beehive-outline";
 import MagnifyIcon from "@iconify-icons/mdi/magnify";
+import PencilIcon from "@iconify-icons/mdi/pencil";
+import PlusIcon from "@iconify-icons/mdi/plus";
 import BeeIcon from "@iconify-icons/roentgen/bee";
 
 import { AppIcon } from "@/components/utilities/AppIcon";
-import { getCurrentAccessToken, getCurrentUserId } from "@/services/auth-session";
+import {
+  getCurrentAccessToken,
+  getCurrentUserId,
+} from "@/services/auth-session";
 
 type Hive = {
   hiveId: number;
   hiveName: string | null;
-  hiveLat: number;
-  hiveLon: number;
+  hiveLat: number | null;
+  hiveLon: number | null;
   batteryPercentage: number | null;
   favorite: boolean;
+};
+
+type HiveReading = {
+  temperature: number | null;
+  humidityPct: number | null;
+  beeBalance: number;
+  stateCode: number | null;
+  batteryPct: number | null;
+};
+
+type HiveWithReading = Hive & {
+  latestReading: HiveReading | null;
+  readingError: string | null;
+};
+
+type Apiary = {
+  apiaryId: number;
+  apiaryName: string;
+  apiaryLat: number | null;
+  apiaryLon: number | null;
+  hives: Hive[];
+};
+
+type ApiaryWithReadings = Omit<Apiary, "hives"> & {
+  hives: HiveWithReading[];
 };
 
 function isHive(value: unknown): value is Hive {
@@ -31,41 +61,131 @@ function isHive(value: unknown): value is Hive {
     return false;
   }
 
-  return "hiveId" in value
-    && typeof value.hiveId === "number"
-    && Number.isInteger(value.hiveId)
-    && "hiveName" in value
-    && (typeof value.hiveName === "string" || value.hiveName === null)
-    && "hiveLat" in value
-    && typeof value.hiveLat === "number"
-    && "hiveLon" in value
-    && typeof value.hiveLon === "number"
-    && "batteryPercentage" in value
-    && (typeof value.batteryPercentage === "number" || value.batteryPercentage === null)
-    && "favorite" in value
-    && typeof value.favorite === "boolean";
+  return (
+    "hiveId" in value &&
+    typeof value.hiveId === "number" &&
+    Number.isInteger(value.hiveId) &&
+    "hiveName" in value &&
+    (typeof value.hiveName === "string" || value.hiveName === null) &&
+    "hiveLat" in value &&
+    (typeof value.hiveLat === "number" || value.hiveLat === null) &&
+    "hiveLon" in value &&
+    (typeof value.hiveLon === "number" || value.hiveLon === null) &&
+    "batteryPercentage" in value &&
+    (typeof value.batteryPercentage === "number" ||
+      value.batteryPercentage === null) &&
+    "favorite" in value &&
+    typeof value.favorite === "boolean"
+  );
 }
 
 function isHiveList(value: unknown): value is Hive[] {
   return Array.isArray(value) && value.every(isHive);
 }
 
+function isApiary(value: unknown): value is Apiary {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return (
+    "apiaryId" in value &&
+    typeof value.apiaryId === "number" &&
+    Number.isInteger(value.apiaryId) &&
+    "apiaryName" in value &&
+    typeof value.apiaryName === "string" &&
+    "apiaryLat" in value &&
+    (typeof value.apiaryLat === "number" || value.apiaryLat === null) &&
+    "apiaryLon" in value &&
+    (typeof value.apiaryLon === "number" || value.apiaryLon === null) &&
+    "hives" in value &&
+    isHiveList(value.hives)
+  );
+}
+
+function isApiaryList(value: unknown): value is Apiary[] {
+  return Array.isArray(value) && value.every(isApiary);
+}
+
+function isHiveReading(value: unknown): value is HiveReading {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return (
+    "temperature" in value &&
+    (typeof value.temperature === "number" || value.temperature === null) &&
+    "humidityPct" in value &&
+    (typeof value.humidityPct === "number" || value.humidityPct === null) &&
+    "beeBalance" in value &&
+    typeof value.beeBalance === "number" &&
+    "stateCode" in value &&
+    (typeof value.stateCode === "number" || value.stateCode === null) &&
+    "batteryPct" in value &&
+    (typeof value.batteryPct === "number" || value.batteryPct === null)
+  );
+}
+
+async function loadLatestReading(
+  apiUrl: string,
+  userId: number,
+  hiveId: number,
+  accessToken: string,
+): Promise<HiveReading | null> {
+  const response = await fetch(
+    `${apiUrl}/api/users/${userId}/hives/${hiveId}/readings/latest`,
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  if (response.status === 204) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Código de estado HTTP: ${response.status}`);
+  }
+
+  const responseBody: unknown = await response.json();
+  if (!isHiveReading(responseBody)) {
+    throw new Error("A API devolveu uma leitura inválida.");
+  }
+
+  return responseBody;
+}
+
+// placeholder do figma: ainda nao estao ligados aos estados reais das colmeias
+const FILTERS: { label: string; dotClass?: string }[] = [
+  { label: "Todos" },
+  { label: "Alarme/ Sem Rainha", dotClass: "bg-[#E5446D]" },
+  { label: "Calma", dotClass: "bg-[#5CD6B0]" },
+  { label: "Ativa", dotClass: "bg-[#3F3FD9]" },
+];
+
 function FilterChip({
   label,
+  dotClass,
   selected,
   onPress,
 }: {
   label: string;
+  dotClass?: string;
   selected: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      className={`mr-2 shrink-0 rounded-full px-3 py-1.5 ${
+      className={`mr-2 shrink-0 flex-row items-center rounded-full px-3 py-1.5 ${
         selected ? "bg-[#F59E0B]" : "bg-white"
       }`}
     >
+      {dotClass ? (
+        <View className={`mr-1.5 h-2.5 w-2.5 rounded-full ${dotClass}`} />
+      ) : null}
       <Text
         className={`text-sm font-semibold ${
           selected ? "text-white" : "text-black"
@@ -77,9 +197,18 @@ function FilterChip({
   );
 }
 
-function HiveCard({ hive }: { hive: Hive }) {
+function HiveCard({
+  hive,
+  onRetry,
+}: {
+  hive: HiveWithReading;
+  onRetry: () => void;
+}) {
+  const reading = hive.latestReading;
+  const batteryPercentage = reading?.batteryPct ?? hive.batteryPercentage;
+
   return (
-    <View className="mb-3 flex-row items-center rounded-xl border border-[#EBD5A8] bg-white p-3">
+    <View className="mb-2 flex-row items-center rounded-lg border border-[#EBD5A8] bg-[#F4E9D6] px-2 py-2">
       <View className="mr-3 h-12 w-12 items-center justify-center rounded-full bg-[#FFF4D6]">
         <AppIcon icon={BeeIcon} size={32} color="#F5B400" />
       </View>
@@ -95,24 +224,148 @@ function HiveCard({ hive }: { hive: Hive }) {
             </Text>
           ) : null}
         </View>
-        <Text className="mt-1 text-sm text-gray-500">
-          GPS: {hive.hiveLat.toFixed(4)}, {hive.hiveLon.toFixed(4)}
-        </Text>
+        {hive.hiveLat !== null && hive.hiveLon !== null ? (
+          <Text className="text-sm text-gray-500">
+            GPS: {hive.hiveLat.toFixed(4)}, {hive.hiveLon.toFixed(4)}
+          </Text>
+        ) : null}
         <Text className="text-sm text-gray-500">
           Bateria:{" "}
-          {hive.batteryPercentage === null
-            ? "N/D"
-            : `${hive.batteryPercentage}%`}
+          {batteryPercentage === null ? "N/D" : `${batteryPercentage}%`}
         </Text>
+        {hive.readingError ? (
+          <View>
+            <Text className="text-sm text-[#B42318]">
+              Não foi possível carregar as leituras: {hive.readingError}
+            </Text>
+            <Pressable
+              onPress={onRetry}
+              className="mt-2 self-start rounded-lg bg-[#F59E0B] px-3 py-1.5"
+            >
+              <Text className="text-sm font-semibold text-white">
+                Tentar novamente
+              </Text>
+            </Pressable>
+          </View>
+        ) : reading ? (
+          <>
+            <Text className="text-sm font-semibold text-gray-500">
+              Estado (código): {reading.stateCode ?? "N/D"}
+            </Text>
+            <Text className="text-sm text-gray-500">
+              Temperatura:{" "}
+              {reading.temperature === null
+                ? "N/D"
+                : `${reading.temperature} °C`}
+              {" · "}Humidade:{" "}
+              {reading.humidityPct === null ? "N/D" : `${reading.humidityPct}%`}
+            </Text>
+            <Text className="text-[11px] text-gray-500">
+              Variação estimada hoje:{" "}
+              {/* se o valor for positivo aparece um + a frente do numero do beeBalance e vice versa */}
+              {reading.beeBalance > 0
+                ? `+${reading.beeBalance}`
+                : reading.beeBalance}{" "}
+              abelhas
+            </Text>
+          </>
+        ) : (
+          <Text className="text-sm text-gray-500">
+            Ainda não existem leituras para esta colmeia.
+          </Text>
+        )}
       </View>
+
+      <Text className="ml-2 text-xl text-gray-500">&gt;</Text>
+    </View>
+  );
+}
+
+function ApiaryCard({
+  apiary,
+  onRetry,
+}: {
+  apiary: ApiaryWithReadings;
+  onRetry: () => void;
+}) {
+  const [expanded, setExpanded] = useState(true);
+
+  return (
+    <View
+      className={`mb-4 overflow-hidden rounded-xl bg-white ${
+        expanded ? "border border-gray-400" : ""
+      }`}
+    >
+      <View className="flex-row items-center p-3">
+        <View className="mr-3 h-14 w-14 items-center justify-center rounded-xl border border-[#F5C26B] bg-[#FFF4D6]">
+          <AppIcon icon={HiveIcon} size={34} color="#F59E0B" />
+        </View>
+
+        <View className="flex-1">
+          <Text className="text-base font-bold text-black">
+            {apiary.apiaryName.trim()
+              ? `Apiário - ${apiary.apiaryName.trim()}`
+              : `Apiário #${apiary.apiaryId}`}
+          </Text>
+          {apiary.apiaryLat !== null && apiary.apiaryLon !== null ? (
+            <Text className="mt-0.5 text-xs text-gray-500">
+              GPS: {apiary.apiaryLat.toFixed(4)}, {apiary.apiaryLon.toFixed(4)}
+            </Text>
+          ) : null}
+          <View className="mt-1 self-start rounded-full bg-gray-200 px-2 py-0.5">
+            <Text className="text-xs font-semibold text-gray-600">
+              {apiary.hives.length}{" "}
+              {apiary.hives.length === 1 ? "colmeia" : "colmeias"}
+            </Text>
+          </View>
+        </View>
+
+        <Pressable
+          onPress={() => {}}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Editar ${apiary.apiaryName.trim() || `apiário #${apiary.apiaryId}`}`}
+          className="mr-3"
+        >
+          <AppIcon icon={PencilIcon} size={22} color="#6B7280" />
+        </Pressable>
+        <Pressable
+          onPress={() => setExpanded((value) => !value)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? "Recolher apiário" : "Expandir apiário"}
+        >
+          <Text
+            className={`text-xl text-gray-500 ${
+              expanded ? "rotate-90" : "-rotate-90"
+            }`}
+          >
+            &lt;
+          </Text>
+        </Pressable>
+      </View>
+
+      {expanded ? (
+        <View className="bg-[#F3F3F3] px-2 pb-1 pt-2">
+          {apiary.hives.length > 0 ? (
+            apiary.hives.map((hive) => (
+              <HiveCard key={hive.hiveId} hive={hive} onRetry={onRetry} />
+            ))
+          ) : (
+            <Text className="mb-2 rounded-lg border border-[#EBD5A8] bg-[#F4E9D6] p-3 text-sm text-gray-500">
+              Este apiário ainda não tem colmeias.
+            </Text>
+          )}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 export default function ApiariesScreen() {
   const [search, setSearch] = useState("");
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [hives, setHives] = useState<Hive[]>([]);
+  const [selectedFilter, setSelectedFilter] = useState("Todos");
+  const [apiaries, setApiaries] = useState<ApiaryWithReadings[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -129,7 +382,10 @@ export default function ApiariesScreen() {
         return;
       }
 
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
+        /\/+$/,
+        "",
+      );
       if (!apiUrl) {
         setError("O URL da API não está configurado.");
         setLoading(false);
@@ -140,27 +396,58 @@ export default function ApiariesScreen() {
       setError(null);
 
       try {
-        const response = await fetch(`${apiUrl}/api/users/${userId}/hives`, {
+        const response = await fetch(`${apiUrl}/api/users/${userId}/apiaries`, {
           headers: {
             Accept: "application/json",
             Authorization: `Bearer ${accessToken}`,
           },
         });
         if (!response.ok) {
-          throw new Error(`Não foi possível carregar as colmeias. Código de estado HTTP: ${response.status}`);
+          throw new Error(
+            `Não foi possível carregar os apiários. Código de estado HTTP: ${response.status}`,
+          );
         }
 
         const responseBody: unknown = await response.json();
-        if (!isHiveList(responseBody)) {
-          throw new Error(`A API devolveu uma lista de colmeias inválida.`);
+        if (!isApiaryList(responseBody)) {
+          throw new Error(`A API devolveu uma lista de apiários inválida.`);
         }
 
+        const apiariesWithReadings = await Promise.all(
+          responseBody.map(async (apiary): Promise<ApiaryWithReadings> => {
+            const hivesWithReadings = await Promise.all(
+              apiary.hives.map(async (hive): Promise<HiveWithReading> => {
+                try {
+                  const latestReading = await loadLatestReading(
+                    apiUrl,
+                    userId,
+                    hive.hiveId,
+                    accessToken,
+                  );
+                  return { ...hive, latestReading, readingError: null };
+                } catch (readingError) {
+                  return {
+                    ...hive,
+                    latestReading: null,
+                    readingError:
+                      readingError instanceof Error
+                        ? readingError.message
+                        : "Erro desconhecido.",
+                  };
+                }
+              }),
+            );
+
+            return { ...apiary, hives: hivesWithReadings };
+          }),
+        );
+
         if (active) {
-          setHives(responseBody);
+          setApiaries(apiariesWithReadings);
         }
       } catch (loadError) {
         if (active) {
-          setHives([]);
+          setApiaries([]);
           setError(
             loadError instanceof Error
               ? loadError.message
@@ -181,48 +468,72 @@ export default function ApiariesScreen() {
     };
   }, [accessToken, reloadCount, userId]);
 
-  const visibleHives = useMemo(() => {
+  const visibleApiaries = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return hives.filter((hive) =>
-      (!query
-        || (hive.hiveName?.trim() || `Colmeia #${hive.hiveId}`)
-          .toLowerCase()
-          .includes(query))
-      && (!favoritesOnly || hive.favorite),
-    );
-  }, [favoritesOnly, hives, search]);
+    return apiaries
+      .map((apiary) => {
+        const visibleHives = apiary.hives.filter(
+          (hive) =>
+            !query ||
+            apiary.apiaryName.toLowerCase().includes(query) ||
+            (hive.hiveName?.trim() || `Colmeia #${hive.hiveId}`)
+              .toLowerCase()
+              .includes(query),
+        );
+
+        return { ...apiary, hives: visibleHives };
+      })
+      .filter(
+        (apiary) =>
+          !query ||
+          apiary.apiaryName.toLowerCase().includes(query) ||
+          apiary.hives.length > 0,
+      );
+  }, [apiaries, search]);
 
   return (
     <View className="flex-1 bg-[#F0F0F0]">
       <View className="flex-row items-center px-4 pb-3 pt-4">
-        <View className="h-12 flex-1 flex-row items-center rounded-xl border border-gray-400 bg-[#FBF9F2] px-3">
+        <View className="mr-3 h-12 flex-1 flex-row items-center rounded-xl border border-gray-400 bg-[#FBF9F2] px-3">
           <AppIcon icon={MagnifyIcon} size={24} color="#6B7280" />
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Pesquisar colmeia..."
+            placeholder="Pesquisar apiário..."
             placeholderTextColor="#9CA3AF"
             className="ml-2 flex-1 text-base text-black"
           />
         </View>
+
+        <Pressable
+          onPress={() => {
+            // todo: popup de novo apiario
+          }}
+          className="h-12 flex-row items-center rounded-xl bg-[#F59E0B] px-4"
+        >
+          <AppIcon icon={PlusIcon} size={22} color="#FFFFFF" />
+          <Text className="ml-1.5 text-base font-bold text-white">
+            Novo Apiário
+          </Text>
+        </Pressable>
       </View>
 
+      {/* filtros */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         className="mb-3 max-h-10 grow-0"
         contentContainerClassName="items-center px-4"
       >
-        <FilterChip
-          label="Todas"
-          selected={!favoritesOnly}
-          onPress={() => setFavoritesOnly(false)}
-        />
-        <FilterChip
-          label="Favoritas"
-          selected={favoritesOnly}
-          onPress={() => setFavoritesOnly(true)}
-        />
+        {FILTERS.map((filter) => (
+          <FilterChip
+            key={filter.label}
+            label={filter.label}
+            dotClass={filter.dotClass}
+            selected={selectedFilter === filter.label}
+            onPress={() => setSelectedFilter(filter.label)}
+          />
+        ))}
       </ScrollView>
 
       {error ? (
@@ -243,16 +554,21 @@ export default function ApiariesScreen() {
         <ActivityIndicator className="mt-8" color="#F59E0B" />
       ) : (
         <FlatList
-          data={visibleHives}
-          keyExtractor={(item) => String(item.hiveId)}
+          data={visibleApiaries}
+          keyExtractor={(item) => String(item.apiaryId)}
           contentContainerClassName="px-4 pb-8"
-          renderItem={({ item }) => <HiveCard hive={item} />}
+          renderItem={({ item }) => (
+            <ApiaryCard
+              apiary={item}
+              onRetry={() => setReloadCount((count) => count + 1)}
+            />
+          )}
           ListEmptyComponent={
             error ? undefined : (
               <Text className="mt-8 text-center text-sm text-gray-500">
-                {hives.length === 0
-                  ? "Ainda não existem colmeias para mostrar."
-                  : "Nenhuma colmeia corresponde à pesquisa."}
+                {apiaries.length === 0
+                  ? "Ainda não existem apiários para mostrar."
+                  : "Nenhum apiário ou colmeia corresponde aos filtros."}
               </Text>
             )
           }
