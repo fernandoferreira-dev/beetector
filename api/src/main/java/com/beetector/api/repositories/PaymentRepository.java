@@ -1,10 +1,10 @@
 package com.beetector.api.repositories;
 
 import com.beetector.api.models.Payments;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
-
 public interface PaymentRepository extends JpaRepository<Payments, Integer> {
-    List<Payments> findByUserIdOrderByPaidAtDesc(Integer userId);
+    Page<Payments> findByUserIdOrderByPaidAtDesc(Integer userId, Pageable pageable);
 }

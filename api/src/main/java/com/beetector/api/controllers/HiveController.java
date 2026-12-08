@@ -1,8 +1,11 @@
 package com.beetector.api.controllers;
 
-import com.beetector.api.dtos.response.HiveResponse;
 import com.beetector.api.config.ApiController;
+import com.beetector.api.config.PagedResponse;
+import com.beetector.api.dtos.response.HiveResponse;
 import com.beetector.api.services.HiveService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,12 +22,18 @@ public class HiveController implements ApiController {
     }
 
     @GetMapping
-    public List<HiveResponse> getUserHives(@PathVariable("userId") int userId) {
-        return hiveService.getUserHives(userId);
+    public ResponseEntity<List<HiveResponse>> getUserHives(
+        @PathVariable("userId") int userId,
+        Pageable pageable
+    ) {
+        return PagedResponse.of(hiveService.getUserHives(userId, pageable));
     }
 
     @GetMapping("/favourites")
-    public List<HiveResponse> getUserFavorited(@PathVariable("userId") int userId) {
-        return hiveService.getUserFavoritedHives(userId);
+    public ResponseEntity<List<HiveResponse>> getUserFavorited(
+        @PathVariable("userId") int userId,
+        Pageable pageable
+    ) {
+        return PagedResponse.of(hiveService.getUserFavoritedHives(userId, pageable));
     }
 }
