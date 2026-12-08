@@ -6,7 +6,7 @@ import com.beetector.api.exceptions.UserNotFoundException;
 import com.beetector.api.repositories.ApiaryRepository;
 import com.beetector.api.repositories.HiveRepository;
 import com.beetector.api.repositories.UserRepository;
-import com.beetector.api.models.Apiary;
+import com.beetector.api.models.Apiaries;
 import com.beetector.api.models.Hives;
 import org.springframework.stereotype.Service;
 
@@ -31,16 +31,16 @@ public class ApiaryService {
             throw new UserNotFoundException(String.valueOf(userId));
         }
 
-        List<Apiary> apiaries = apiaryRepository.findByUserId(userId);
+        List<Apiaries> apiaries = apiaryRepository.findByUserId(userId);
         if (apiaries.isEmpty()) {
             return List.of();
         }
 
-        List<Integer> apiaryIds = apiaries.stream().map(Apiary::getApiaryId).toList();
+        List<Integer> apiaryIds = apiaries.stream().map(Apiaries::getApiaryId).toList();
         List<Hives> hives = hiveRepository.findByUserIdAndApiaryIdIn(userId, apiaryIds);
 
         List<ApiaryResponse> result = new ArrayList<>();
-        for (Apiary apiary : apiaries) {
+        for (Apiaries apiary : apiaries) {
             List<HiveResponse> hiveResponses = new ArrayList<>();
             for (Hives hive : hives) {
                 if (apiary.getApiaryId().equals(hive.getApiaryId())) {
