@@ -1,24 +1,39 @@
 <div class="space-y-6 font-sans">
+  <header class="flex items-center gap-2">
+    <app-icon [icon]="icons.user" class="h-10 w-10" />
+    <h1 class="text-lg font-semibold">Faturação</h1>
+  </header>
+
+  <section aria-labelledby="billing-emails-title" class="space-y-4">
     <header class="flex items-center gap-2">
-        <app-icon [icon]="icons.user" class="h-10 w-10" />
-        <h1 class="text-lg font-semibold">E-Mail para Envio de Faturação</h1>
+      <app-icon [icon]="icons.emailEdit" class="h-8 w-8" />
+      <h2 id="billing-emails-title" class="text-lg font-semibold">E-mail para envio de faturação</h2>
     </header>
 
-    <section class="flex w-full flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
-        <div class="w-full rounded-xl bg-gray-100 p-6">
-            <div class="flex items-center gap-2 text-base font-medium text-gray-900">
-                <app-icon [icon]="icons.pencil" class="h-3 w-3" />
-                <p class="m-0">Adicione um e-mail extra para onde enviaremos as tuas faturas.</p>
-            </div>
-            <p class="ml-5 mt-1 text-sm font-medium text-gray-600">
-                Por exemplo: xxxxxx.com
-                Para remover, apague o conteúdo do campo abaixo e clique em 'Guardar'.
-            </p>
-        </div>
+    <div class="flex flex-col w-full space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <p class="m-0 rounded-lg bg-gray-100 p-4 text-sm font-medium text-gray-700">
+        Emails associados ao envio das tuas faturas
+      </p>
 
-        <button type="button"
-            class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
-            Adicionar nova Morada?
-        </button>
-    </section>
+      @if (loading) {
+      <p class="m-0 text-sm text-gray-600" role="status">A carregar os emails de faturação...</p>
+      } @else if (errorMessage) {
+      <p class="m-0 text-sm text-red-600" role="alert">{{ errorMessage }}</p>
+      } @else if (billings.length === 0) {
+      <p class="m-0 text-sm text-gray-600">Ainda não existem emails de faturação associados.</p>
+      } @else {
+      <ul class="w-full space-y-3">
+        @for (billing of billings; track trackOrder($index, billing)) {
+        <li class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-gray-700">
+          {{ billing.billingEmail || 'Nenhum email definido' }}
+        </li>
+        }
+      </ul>
+      }
+      <button type="button"
+        class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
+        Adicionar novo email de faturação
+      </button>
+    </div>
+  </section>
 </div>

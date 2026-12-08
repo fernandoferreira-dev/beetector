@@ -6,7 +6,7 @@ import { ApiaryComponent } from './apiary/apiary.component';
 import { BillingComponent } from './billing/billing.component';
 import { HouseholdComponent } from './household/household.component';
 import { MapComponent } from './map/map.component';
-import { OrderComponent } from './order/order.component';
+import { OrderComponent } from './orderhist/orderhist.component';
 import { IconComponent } from '../../icon.component';
 import { icons } from '../../icons';
 

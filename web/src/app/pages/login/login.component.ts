@@ -6,6 +6,10 @@ import { AuthService } from '../../services/auth.service';
 import { IconComponent } from '../../icon.component';
 import { icons } from '../../icons';
 
+const iconsu = [
+  { icon: icons.bee }
+] as const;
+
 @Component({
   selector: 'app-login',
   standalone: true,

@@ -11,21 +11,36 @@
         </header>
 
         <article class="flex w-full flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
-            <div class="w-full rounded-xl bg-gray-100 p-6">
-                <div class="flex items-center gap-2 text-base font-medium text-gray-900">
-                    <app-icon [icon]="icons.pencil" class="h-3 w-3" />
-                    <p class="m-0 text-lg">Diogo Rocha</p>
-                </div>
-                <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
-                    <p class="m-0">Rua 111, xxxx-xxx Azeitão</p>
-                    <p class="m-0">xxxx-xxx azeitão Setúbal</p>
-                    <p class="m-0 text-base">+351xxxxxxxxx</p>
-                </div>
-            </div>
+            @if (orderAddressesLoading) {
+                <p class="m-0 text-sm text-gray-600" role="status">A carregar as moradas de entrega...</p>
+            } @else if (orderAddressesError) {
+                <p class="m-0 text-sm text-red-600" role="alert">{{ orderAddressesError }}</p>
+            } @else if (orderAddresses.length === 0) {
+                <p class="m-0 text-sm text-gray-600">Ainda não existem moradas de entrega associadas.</p>
+            } @else {
+                @for (address of orderAddresses; track address.id) {
+                    <div class="w-full rounded-xl bg-gray-100 p-6">
+                        <div class="flex items-center gap-2 text-base font-medium text-gray-900">
+                            <app-icon [icon]="icons.pencil" class="h-3 w-3" />
+                            <p class="m-0 text-lg">{{ address.recipientName }}</p>
+                        </div>
+                        <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
+                            <p class="m-0">{{ address.addressLine1 }}</p>
+                            @if (address.addressLine2) {
+                                <p class="m-0">{{ address.addressLine2 }}</p>
+                            }
+                            <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
+                            @if (address.phone) {
+                                <p class="m-0 text-base">{{ address.phone }}</p>
+                            }
+                        </div>
+                    </div>
+                }
+            }
 
             <button type="button"
                 class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
-                Adicionar nova Morada?
+                Adicionar nova morada
             </button>
         </article>
     </section>
@@ -37,22 +52,39 @@
         </header>
 
         <article class="flex w-full flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
-            <div class="w-full rounded-xl bg-gray-100 p-6">
-                <div class="flex items-center gap-2 text-base font-medium text-gray-900">
-                    <app-icon [icon]="icons.pencil" class="h-3 w-3" />
-                    <p class="m-0 text-lg">Diogo Rocha</p>
-                </div>
-                <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
-                    <p class="m-0 text-lg">NIF: XXXXXXXXX</p>
-                    <p class="m-0">Rua 111, xxxx-xxx Azeitão</p>
-                    <p class="m-0">xxxx-xxx azeitão Setúbal</p>
-                    <p class="m-0 text-base">+351xxxxxxxxx</p>
-                </div>
-            </div>
+            @if (billingAddressesLoading) {
+                <p class="m-0 text-sm text-gray-600" role="status">A carregar os endereços de faturação...</p>
+            } @else if (billingAddressesError) {
+                <p class="m-0 text-sm text-red-600" role="alert">{{ billingAddressesError }}</p>
+            } @else if (billingAddresses.length === 0) {
+                <p class="m-0 text-sm text-gray-600">Ainda não existem endereços de faturação associados.</p>
+            } @else {
+                @for (address of billingAddresses; track address.id) {
+                    <div class="w-full rounded-xl bg-gray-100 p-6">
+                        <div class="flex items-center gap-2 text-base font-medium text-gray-900">
+                            <app-icon [icon]="icons.pencil" class="h-3 w-3" />
+                            <p class="m-0 text-lg">{{ address.billingName || 'Nome não indicado' }}</p>
+                        </div>
+                        <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
+                            @if (address.billingNif) {
+                                <p class="m-0 text-lg">NIF: {{ address.billingNif }}</p>
+                            }
+                            <p class="m-0">{{ address.addressLine1 }}</p>
+                            @if (address.addressLine2) {
+                                <p class="m-0">{{ address.addressLine2 }}</p>
+                            }
+                            <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
+                            @if (address.phone) {
+                                <p class="m-0 text-base">{{ address.phone }}</p>
+                            }
+                        </div>
+                    </div>
+                }
+            }
 
             <button type="button"
                 class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
-                Adicionar nova Endereço?
+                Adicionar novo endereço de faturação
             </button>
         </article>
     </section>
