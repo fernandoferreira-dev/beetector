@@ -15,7 +15,6 @@ import java.math.BigDecimal;
 public class Apiaries {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "apiary_id")
     private Integer apiaryId;
     private Integer userId;
     private String apiaryName;
