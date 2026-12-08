@@ -14,10 +14,10 @@ export interface OrderViewModel {
 }
 
 interface OrderApiDto {
-    paymentId: number;
+    orderId: number;
     userId: number;
     amount: number;
-    paidDate: string;
+    paidAt: string;
     orderStatus: string;
     shippingAddressId: number | null;
     trackingCode: string | null;
@@ -41,9 +41,9 @@ export class OrderService {
             .pipe(
                 map((items) =>
                     items.map((item) => ({
-                        id: item.paymentId,
+                        id: item.orderId,
                         amount: item.amount,
-                        paidDate: item.paidDate,
+                        paidDate: item.paidAt,
                         orderStatus: item.orderStatus,
                         trackingCode: item.trackingCode,
                         invoiceUrl: item.invoiceUrl

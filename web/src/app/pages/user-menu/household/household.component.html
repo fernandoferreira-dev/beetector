@@ -12,36 +12,141 @@
 
         <article class="flex w-full flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
             @if (orderAddressesLoading) {
-                <p class="m-0 text-sm text-gray-600" role="status">A carregar as moradas de entrega...</p>
+            <p class="m-0 text-sm text-gray-600" role="status">A carregar as moradas de entrega...</p>
             } @else if (orderAddressesError) {
-                <p class="m-0 text-sm text-red-600" role="alert">{{ orderAddressesError }}</p>
+            <p class="m-0 text-sm text-red-600" role="alert">{{ orderAddressesError }}</p>
             } @else if (orderAddresses.length === 0) {
-                <p class="m-0 text-sm text-gray-600">Ainda não existem moradas de entrega associadas.</p>
+            <p class="m-0 text-sm text-gray-600">Ainda não existem moradas de entrega associadas.</p>
             } @else {
-                @for (address of orderAddresses; track address.id) {
-                    <div class="w-full rounded-xl bg-gray-100 p-6">
-                        <div class="flex items-center gap-2 text-base font-medium text-gray-900">
-                            <app-icon [icon]="icons.pencil" class="h-3 w-3" />
-                            <p class="m-0 text-lg">{{ address.recipientName }}</p>
-                        </div>
-                        <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
-                            <p class="m-0">{{ address.addressLine1 }}</p>
-                            @if (address.addressLine2) {
-                                <p class="m-0">{{ address.addressLine2 }}</p>
-                            }
-                            <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
-                            @if (address.phone) {
-                                <p class="m-0 text-base">{{ address.phone }}</p>
-                            }
-                        </div>
+            @for (address of orderAddresses; track address.id) {
+            <div class="flex w-full flex-col gap-3 rounded-xl bg-gray-100 p-6">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-base font-medium text-gray-900">
+                        <app-icon [icon]="icons.pencil" class="h-3 w-3" />
+                        <p class="m-0 text-lg">{{ address.recipientName }}</p>
                     </div>
-                }
+                    <button type="button" (click)="openDeleteOrderAddressModal(address)"
+                        class="text-xs font-semibold text-red-500 underline transition-colors hover:text-red-600"
+                        aria-label="Eliminar morada de entrega">
+                        Eliminar
+                    </button>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs font-semibold text-gray-600">
+                    @if (address.label) {
+                    <span>{{ address.label }}</span>
+                    }
+                    @if (address.isDefault) {
+                    <span class="rounded-full bg-red-100 px-2 py-1 text-red-700">Predefinida</span>
+                    }
+                </div>
+                <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
+                    <p class="m-0">{{ address.addressLine1 }}</p>
+                    <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
+                    @if (address.phone) {
+                    <p class="m-0 text-base">{{ address.phone }}</p>
+                    }
+                </div>
+            </div>
             }
-
-            <button type="button"
+            }
+            @if (!orderAddressFormOpen) {
+            <button type="button" (click)="openOrderAddressForm()"
                 class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
-                Adicionar nova morada
+                Adicionar nova morada de entrega
             </button>
+            } @else {
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+                role="dialog" aria-modal="true" aria-labelledby="order-modal-title"
+                (click)="closeOrderAddressForm()" (keydown.escape)="closeOrderAddressForm()">
+                <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+                    (click)="$event.stopPropagation()">
+                    <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+                        <h3 id="order-modal-title" class="m-0 text-lg font-semibold text-gray-900">
+                            Formulário de criação de endereço de entrega
+                        </h3>
+                        <button type="button" (click)="closeOrderAddressForm()" [disabled]="orderAddressSubmitting"
+                            aria-label="Fechar janela"
+                            class="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50">
+                            ✕
+                        </button>
+                    </div>
+
+                    <form class="flex w-full flex-col gap-3" (ngSubmit)="postOrderAddress()">
+                        <label for="orderLabel" class="text-sm font-medium text-gray-700">Etiqueta (opcional)</label>
+                        <input id="orderLabel" name="label" type="text" [(ngModel)]="orderAddressForm.label"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            autocomplete="off">
+
+                        <label for="orderRecipientName" class="text-sm font-medium text-gray-700">Nome do destinatário</label>
+                        <input id="orderRecipientName" name="recipientName" type="text"
+                            [(ngModel)]="orderAddressForm.recipientName"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            autocomplete="name" required>
+
+                        <label for="orderAddressLine1" class="text-sm font-medium text-gray-700">Endereço</label>
+                        <input id="orderAddressLine1" name="addressLine1" type="text"
+                            [(ngModel)]="orderAddressForm.addressLine1"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            autocomplete="address-line1" required>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1">
+                                <label for="orderPostalCode" class="text-sm font-medium text-gray-700">Código Postal</label>
+                                <input id="orderPostalCode" name="postalCode" type="text"
+                                    [(ngModel)]="orderAddressForm.postalCode"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="postal-code" required>
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <label for="orderCity" class="text-sm font-medium text-gray-700">Cidade</label>
+                                <input id="orderCity" name="city" type="text" [(ngModel)]="orderAddressForm.city"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="address-level2" required>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1">
+                                <label for="orderCountry" class="text-sm font-medium text-gray-700">País</label>
+                                <input id="orderCountry" name="country" type="text" [(ngModel)]="orderAddressForm.country"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="country-name" required>
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <label for="orderPhone" class="text-sm font-medium text-gray-700">Telefone</label>
+                                <input id="orderPhone" name="phone" type="tel" [(ngModel)]="orderAddressForm.phone"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="tel">
+                            </div>
+                        </div>
+
+                        <label for="orderIsDefault" class="flex items-center gap-2 text-sm text-gray-700">
+                            <input id="orderIsDefault" name="isDefault" type="checkbox"
+                                [(ngModel)]="orderAddressForm.isDefault"
+                                class="h-4 w-4 rounded border-gray-300 accent-red-500">
+                            Definir como morada predefinida
+                        </label>
+
+                        @if (orderAddressSubmitError) {
+                        <p class="m-0 text-sm text-red-600" role="alert">{{ orderAddressSubmitError }}</p>
+                        }
+
+                        <div class="mt-2 flex justify-end gap-3 border-t border-gray-100 pt-4">
+                            <button type="button" (click)="closeOrderAddressForm()"
+                                [disabled]="orderAddressSubmitting"
+                                class="rounded-lg bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-300 disabled:opacity-60">
+                                Fechar
+                            </button>
+                            <button type="submit" [disabled]="orderAddressSubmitting"
+                                class="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60">
+                                {{ orderAddressSubmitting ? 'A adicionar...' : 'Adicionar' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            }
         </article>
     </section>
 
@@ -53,39 +158,130 @@
 
         <article class="flex w-full flex-col items-start gap-4 rounded-xl bg-white p-6 shadow-sm">
             @if (billingAddressesLoading) {
-                <p class="m-0 text-sm text-gray-600" role="status">A carregar os endereços de faturação...</p>
+            <p class="m-0 text-sm text-gray-600" role="status">A carregar os endereços de faturação...</p>
             } @else if (billingAddressesError) {
-                <p class="m-0 text-sm text-red-600" role="alert">{{ billingAddressesError }}</p>
+            <p class="m-0 text-sm text-red-600" role="alert">{{ billingAddressesError }}</p>
             } @else if (billingAddresses.length === 0) {
-                <p class="m-0 text-sm text-gray-600">Ainda não existem endereços de faturação associados.</p>
+            <p class="m-0 text-sm text-gray-600">Ainda não existem endereços de faturação associados.</p>
             } @else {
-                @for (address of billingAddresses; track address.id) {
-                    <div class="w-full rounded-xl bg-gray-100 p-6">
-                        <div class="flex items-center gap-2 text-base font-medium text-gray-900">
-                            <app-icon [icon]="icons.pencil" class="h-3 w-3" />
-                            <p class="m-0 text-lg">{{ address.billingName || 'Nome não indicado' }}</p>
-                        </div>
-                        <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
-                            @if (address.billingNif) {
-                                <p class="m-0 text-lg">NIF: {{ address.billingNif }}</p>
-                            }
-                            <p class="m-0">{{ address.addressLine1 }}</p>
-                            @if (address.addressLine2) {
-                                <p class="m-0">{{ address.addressLine2 }}</p>
-                            }
-                            <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
-                            @if (address.phone) {
-                                <p class="m-0 text-base">{{ address.phone }}</p>
-                            }
-                        </div>
+            @for (address of billingAddresses; track address.id) {
+            <div class="flex w-full flex-col gap-3 rounded-xl bg-gray-100 p-6">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-base font-medium text-gray-900">
+                        <app-icon [icon]="icons.pencil" class="h-3 w-3" />
+                        <p class="m-0 text-lg">{{ address.billingName || 'Nome não indicado' }}</p>
                     </div>
-                }
+                    <button type="button" (click)="openDeleteBillingAddressModal(address)"
+                        class="text-xs font-semibold text-red-500 underline transition-colors hover:text-red-600"
+                        aria-label="Eliminar endereço de faturação">
+                        Eliminar
+                    </button>
+                </div>
+                <div class="ml-5 mt-1 space-y-1 text-sm font-medium text-gray-600">
+                    @if (address.billingNif) {
+                    <p class="m-0 text-lg">NIF: {{ address.billingNif }}</p>
+                    }
+                    <p class="m-0">{{ address.addressLine1 }}</p>
+                    <p class="m-0">{{ address.postalCode }} {{ address.city }}, {{ address.country }}</p>
+                    @if (address.phone) {
+                    <p class="m-0 text-base">{{ address.phone }}</p>
+                    }
+                </div>
+            </div>
+            }
             }
 
-            <button type="button"
+            @if (!billingAddressFormOpen) {
+            <button type="button" (click)="openBillingAddressForm()"
                 class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
                 Adicionar novo endereço de faturação
             </button>
+            } @else {
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+                role="dialog" aria-modal="true" aria-labelledby="billing-modal-title"
+                (click)="closeBillingAddressForm()" (keydown.escape)="closeBillingAddressForm()">
+                <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+                    (click)="$event.stopPropagation()">
+                    <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+                        <h3 id="billing-modal-title" class="m-0 text-lg font-semibold text-gray-900">
+                            Formulário de criação de endereço de faturação
+                        </h3>
+                        <button type="button" (click)="closeBillingAddressForm()" [disabled]="billingAddressSubmitting"
+                            aria-label="Fechar janela"
+                            class="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50">
+                            ✕
+                        </button>
+                    </div>
+
+                    <form class="flex w-full flex-col gap-3" (ngSubmit)="postBillingAddress()">
+                        <label for="billingName" class="text-sm font-medium text-gray-700">Nome</label>
+                        <input id="billingName" name="billingName" type="text"
+                            [(ngModel)]="billingAddressForm.billingName"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            autocomplete="name" required>
+
+                        <label for="billingNif" class="text-sm font-medium text-gray-700">NIF</label>
+                        <input id="billingNif" name="billingNif" type="text" [(ngModel)]="billingAddressForm.billingNif"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            inputmode="numeric" required>
+
+                        <label for="addressLine1" class="text-sm font-medium text-gray-700">Endereço</label>
+                        <input id="addressLine1" name="addressLine1" type="text"
+                            [(ngModel)]="billingAddressForm.addressLine1"
+                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                            autocomplete="address-line1" required>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1">
+                                <label for="postalCode" class="text-sm font-medium text-gray-700">Código Postal</label>
+                                <input id="postalCode" name="postalCode" type="text"
+                                    [(ngModel)]="billingAddressForm.postalCode"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="postal-code" required>
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <label for="city" class="text-sm font-medium text-gray-700">Cidade</label>
+                                <input id="city" name="city" type="text" [(ngModel)]="billingAddressForm.city"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="address-level2" required>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1">
+                                <label for="country" class="text-sm font-medium text-gray-700">País</label>
+                                <input id="country" name="country" type="text" [(ngModel)]="billingAddressForm.country"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="country-name" required>
+                            </div>
+
+                            <div class="flex flex-col gap-1">
+                                <label for="phone" class="text-sm font-medium text-gray-700">Telefone</label>
+                                <input id="phone" name="phone" type="tel" [(ngModel)]="billingAddressForm.phone"
+                                    class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                    autocomplete="tel">
+                            </div>
+                        </div>
+
+                        @if (billingAddressSubmitError) {
+                        <p class="m-0 text-sm text-red-600" role="alert">{{ billingAddressSubmitError }}</p>
+                        }
+
+                        <div class="mt-2 flex justify-end gap-3 border-t border-gray-100 pt-4">
+                            <button type="button" (click)="closeBillingAddressForm()"
+                                [disabled]="billingAddressSubmitting"
+                                class="rounded-lg bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-300 disabled:opacity-60">
+                                Fechar
+                            </button>
+                            <button type="submit" [disabled]="billingAddressSubmitting"
+                                class="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60">
+                                {{ billingAddressSubmitting ? 'A adicionar...' : 'Adicionar' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            }
         </article>
     </section>
 </div>

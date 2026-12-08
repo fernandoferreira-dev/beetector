@@ -27,7 +27,32 @@
             Valor:
             <span class="font-bold text-red-600">{{ order.amount | number:'1.2-2' }} €</span>
           </p>
-          <p class="m-0">Estado: {{ order.orderStatus }}</p>
+          @if(order.orderStatus === 'Encomendado') {
+          <p class="m-0 font-semibold text-yellow-600">Estado: {{
+            order.orderStatus
+            }}</p>
+          }
+          @else if(order.orderStatus === 'Preparado') {
+            <p class="m-0 font-semibold text-blue-600">Estado: {{
+            order.orderStatus
+            }}</p>
+          }
+          @else if(order.orderStatus === 'Enviado') {
+            <p class="m-0 font-semibold text-indigo-600">Estado: {{
+            order.orderStatus
+            }}</p>
+          }
+          @else if(order.orderStatus === 'Entregue') {
+            <p class="m-0 font-semibold text-green-600">Estado: {{
+            order.orderStatus
+            }}</p>
+          }
+          @else if(order.orderStatus === 'Cancelado') {
+            <p class="m-0 font-semibold text-red-600">Estado: {{
+            order.orderStatus
+            }}</p>
+          }
+
           @if (order.trackingCode) {
           <p class="m-0">Código de seguimento: {{ order.trackingCode }}</p>
           }

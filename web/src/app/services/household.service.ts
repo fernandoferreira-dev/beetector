@@ -9,7 +9,6 @@ export interface HouseholdOrderAddressViewModel {
     label: string | null;
     recipientName: string;
     addressLine1: string;
-    addressLine2: string | null;
     postalCode: string;
     city: string;
     country: string;
@@ -22,7 +21,6 @@ export interface HouseholdBillingAddressViewModel {
     billingName: string | null;
     billingNif: string | null;
     addressLine1: string;
-    addressLine2: string | null;
     postalCode: string;
     city: string;
     country: string;
@@ -34,7 +32,6 @@ interface HouseholdOrderAddressApiDto {
     addressLabel: string | null;
     recipientName: string;
     addressLine1: string;
-    addressLine2: string | null;
     postalCode: string;
     city: string;
     country: string;
@@ -47,75 +44,110 @@ interface HouseholdBillingAddressApiDto {
     billingName: string | null;
     billingNif: string | null;
     addressLine1: string;
-    addressLine2: string | null;
     postalCode: string;
     city: string;
     country: string;
     phone: string | null;
 }
 
-
+//Order
+export type NewHouseholdOrderAddress = Omit<HouseholdOrderAddressViewModel, 'id'>;
 @Injectable({ providedIn: 'root' })
 export class HouseholdOrderAddressService {
     private readonly http = inject(HttpClient);
     private readonly authService = inject(AuthService);
 
-    getHouseholdOrderAddress(): Observable<HouseholdOrderAddressViewModel[]> {
+    private getUrl(): string | null {
         const userId = this.authService.currentUser?.userId;
         const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) {
-            return throwError(() => new Error('É necessário iniciar sessão para carregar as moradas de entrega.'));
-        }
+        if (userId === undefined || !token) return null;
+
+        return `${API_BASE_URL}/users/${userId}/householdorderaddresses`;
+    }
+
+    getHouseholdOrderAddress(): Observable<HouseholdOrderAddressViewModel[]> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
 
         return this.http
-            .get<HouseholdOrderAddressApiDto[]>(`${API_BASE_URL}/users/${userId}/householdorderaddresses`)
-            .pipe(
-                map((items) =>
-                    items.map((item) => ({
-                        id: item.addressId,
-                        label: item.addressLabel,
-                        recipientName: item.recipientName,
-                        addressLine1: item.addressLine1,
-                        addressLine2: item.addressLine2,
-                        postalCode: item.postalCode,
-                        city: item.city,
-                        country: item.country,
-                        phone: item.phone,
-                        isDefault: item.isDefault
-                    }))
-                )
-            );
+            .get<HouseholdOrderAddressApiDto[]>(url)
+            .pipe(map((items) => items.map((item) => this.toViewModel(item))));
+    }
+
+    postHouseholdOrderAddress(address: NewHouseholdOrderAddress): Observable<HouseholdOrderAddressViewModel> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
+
+        // converter do formato do ecrã para o formato da API
+        const { label, ...rest } = address;
+        const body = { ...rest, addressLabel: label };
+
+        return this.http
+            .post<HouseholdOrderAddressApiDto>(url, body)
+            .pipe(map((item) => this.toViewModel(item)));
+    }
+
+    deleteHouseholdOrderAddress(addressId: number): Observable<void> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
+
+        return this.http.delete<void>(`${url}/${addressId}`);
+    }
+
+    private notAuthenticated(): Observable<never> {
+        return throwError(() => new Error('É necessário iniciar sessão para gerir as moradas de entrega.'));
+    }
+
+    private toViewModel({ addressId, addressLabel, ...rest }: HouseholdOrderAddressApiDto): HouseholdOrderAddressViewModel {
+        return { ...rest, id: addressId, label: addressLabel };
     }
 }
 
+//Billing
+export type NewHouseholdBillingAddress = Omit<HouseholdBillingAddressViewModel, 'id'>;
 @Injectable({ providedIn: 'root' })
 export class HouseholdBillingAddressService {
     private readonly http = inject(HttpClient);
     private readonly authService = inject(AuthService);
 
-    getHouseholdBillingAddress(): Observable<HouseholdBillingAddressViewModel[]> {
+    private getUrl(): string | null {
         const userId = this.authService.currentUser?.userId;
         const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) {
-            return throwError(() => new Error('É necessário iniciar sessão para carregar os endereços de faturação.'));
-        }
+        if (userId === undefined || !token) return null;
+
+        return `${API_BASE_URL}/users/${userId}/householdbillingaddresses`;
+    }
+
+    getHouseholdBillingAddress(): Observable<HouseholdBillingAddressViewModel[]> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
 
         return this.http
-            .get<HouseholdBillingAddressApiDto[]>(`${API_BASE_URL}/users/${userId}/householdbillingaddresses`)
-            .pipe(
-                map((items) =>
-                    items.map((item) => ({
-                        id: item.addressId,
-                        billingName: item.billingName,
-                        billingNif: item.billingNif,
-                        addressLine1: item.addressLine1,
-                        addressLine2: item.addressLine2,
-                        postalCode: item.postalCode,
-                        city: item.city,
-                        country: item.country,
-                        phone: item.phone
-                    }))
-                )
-            );
+            .get<HouseholdBillingAddressApiDto[]>(url)
+            .pipe(map((items) => items.map((item) => this.toViewModel(item))));
+    }
+
+    postHouseholdBillingAddress(address: NewHouseholdBillingAddress): Observable<HouseholdBillingAddressViewModel> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
+
+        return this.http
+            .post<HouseholdBillingAddressApiDto>(url, address)
+            .pipe(map((item) => this.toViewModel(item)));
+    }
+
+    deleteHouseholdBillingAddress(addressId: number): Observable<void> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated();
+
+        return this.http.delete<void>(`${url}/${addressId}`);
+    }
+
+    private notAuthenticated(): Observable<never> {
+        return throwError(() => new Error('É necessário iniciar sessão para gerir as moradas de Faturação.'));
+    }
+
+    private toViewModel({ addressId, ...rest }: HouseholdBillingAddressApiDto): HouseholdBillingAddressViewModel {
+        return { ...rest, id: addressId };
     }
 }
