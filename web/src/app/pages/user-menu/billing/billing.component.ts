@@ -12,37 +12,97 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './billing.component.html'
 })
 export class BillingComponent implements OnInit {
-  private readonly billingService = inject(BillingService);
+  private readonly billingEmailService = inject(BillingService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly icons = icons;
 
   billings: BillingViewModel[] = [];
-  loading = false;
-  errorMessage: string | null = null;
+  billingEmailloading = false;
+  billingEmailerrorMessage: string | null = null;
+  billingEmailFormOpen = false;
+  billingEmailSubmitting = false;
+  billingEmailSubmitError: string | null = null;
+  billingEmailForm = {
+    billingEmail: '',
+  };
 
   ngOnInit(): void {
-    this.loadBillings();
+    this.loadBillingEmails();
   }
 
-  loadBillings(): void {
-    this.loading = true;
-    this.errorMessage = null;
+  loadBillingEmails(): void {
+    this.billingEmailloading = true;
+    this.billingEmailerrorMessage = null;
 
-    this.billingService
+    this.billingEmailService
       .getBillings()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
           this.billings = data;
-          this.loading = false;
+          this.billingEmailloading = false;
         },
         error: (err: unknown) => {
-          this.errorMessage =
+          this.billingEmailerrorMessage =
             err instanceof Error ? err.message : 'Não foi possível carregar os Emails de faturação.';
-          this.loading = false;
+          this.billingEmailloading = false;
         }
       });
+  }
+
+  postBillingEmails(): void {
+    if (this.billingEmailSubmitting) {
+      return;
+    }
+
+    this.billingEmailSubmitError = null;
+
+    if (
+      !this.billingEmailForm.billingEmail.trim()
+    ) {
+      this.billingEmailSubmitError = 'Preencha todos os campos obrigatórios.';
+      return;
+    }
+
+    this.billingEmailSubmitting = true;
+
+    const billingEmail: Omit<BillingViewModel, 'id'> = {
+      billingEmail: this.billingEmailForm.billingEmail.trim() || null
+    };
+
+    this.billingEmailService
+      .postBillingEmail(billingEmail)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (newBillingEmail) => {
+          this.billings.push(newBillingEmail);
+          this.billingEmailSubmitting = false;
+          this.billingEmailFormOpen = false;
+          this.billingEmailForm = {
+            billingEmail: ''
+          };
+        },
+        error: (err: unknown) => {
+          this.billingEmailSubmitting = false;
+          this.billingEmailSubmitError =
+            err instanceof Error ? err.message : 'Não foi possível adicionar o email de faturação.';
+        }
+      });
+  }
+
+  openBillingEmailform(): void {
+    this.billingEmailSubmitError = null;
+    this.billingEmailFormOpen = true;
+  }
+
+  closeBillingEmailform(): void {
+    if (this.billingEmailSubmitting) {
+      return;
+    }
+
+    this.billingEmailSubmitError = null;
+    this.billingEmailFormOpen = false;
   }
 
   trackOrder(index: number, billing: BillingViewModel): string | number {

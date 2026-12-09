@@ -78,7 +78,6 @@ export class HouseholdOrderAddressService {
         const url = this.getUrl();
         if (!url) return this.notAuthenticated();
 
-        // converter do formato do ecrã para o formato da API
         const { label, ...rest } = address;
         const body = { ...rest, addressLabel: label };
 
