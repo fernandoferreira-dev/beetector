@@ -33,7 +33,6 @@ export default function HivePopup({
 
     return (
         <Modal
-            animationType="fade"
             onRequestClose={handleClose}
             transparent
             visible={visible}
