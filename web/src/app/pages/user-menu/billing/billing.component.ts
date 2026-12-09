@@ -1,19 +1,26 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
 import { BillingService, BillingViewModel } from '../../../services/billing.service';
-import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-billing',
   standalone: true,
-  imports: [IconComponent],
+  imports: [FormsModule, IconComponent],
   templateUrl: './billing.component.html'
 })
 export class BillingComponent implements OnInit {
   private readonly billingEmailService = inject(BillingService);
   private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild('billingDialog')
+  set billingDialog(dialog: ElementRef<HTMLDialogElement> | undefined) {
+    if (dialog && !dialog.nativeElement.open) {
+      dialog.nativeElement.showModal();
+    }
+  }
 
   readonly icons = icons;
 
@@ -105,7 +112,32 @@ export class BillingComponent implements OnInit {
     this.billingEmailFormOpen = false;
   }
 
-  trackOrder(index: number, billing: BillingViewModel): string | number {
-    return billing.billingEmail ?? index;
+  handleBillingEmailDialogCancel(event: Event): void {
+    event.preventDefault();
+    this.closeBillingEmailform();
+  }
+
+  deleteBillingEmail(billing: BillingViewModel): void {
+    if (!confirm(`Tem a certeza que deseja eliminar o email "${billing.billingEmail}"?`)) {
+      return;
+    }
+
+    this.billingEmailSubmitError = null;
+    this.billingEmailService
+      .deleteBillingEmail(billing.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.billings = this.billings.filter((item) => item.id !== billing.id);
+        },
+        error: (err: unknown) => {
+          this.billingEmailSubmitError =
+            err instanceof Error ? err.message : 'Não foi possível eliminar o email de faturação.';
+        }
+      });
+  }
+
+  trackOrder(_index: number, billing: BillingViewModel): number {
+    return billing.id;
   }
 }
