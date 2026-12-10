@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: spring-angular-app
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"   # só acessível localmente; o exterior passa pelo túnel
     env_file:
       - .env
     extra_hosts:
@@ -14,4 +14,14 @@ services:
       - SPRING_PROFILES_ACTIVE=prod
     labels:
       swagger: "http://localhost:8080/swagger-ui/index.html"
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: beetector-tunnel
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - api
     restart: unless-stopped

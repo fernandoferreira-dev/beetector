@@ -11,7 +11,7 @@ const iconsu = [
 ] as const;
 
 @Component({
-  selector: 'app-login',
+  selector: "app-login",
   standalone: true,
   imports: [FormsModule, RouterLink, IconComponent],
   templateUrl: './login.component.html'

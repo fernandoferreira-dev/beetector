@@ -1,31 +1,34 @@
 import { useState } from 'react';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import BeeIcon from '../../assets/images/bee.svg';
 import HiddenIcon from '../../assets/images/hidden.svg';
 import VisibleIcon from '../../assets/images/visible.svg';
+import { setCurrentAccessToken, setCurrentUserId } from '@/services/auth-session';
 
 interface LoginResponse {
+    token: string;
     user: {
-        id: number;
-        email: string;
+        userId: number;
+        userEmail: string;
     };
 }
 
 function isLoginResponse(value: unknown): value is LoginResponse {
-    if (typeof value !== 'object' || value === null || !('user' in value)) {
+    if (typeof value !== 'object' || value === null || !('token' in value) || !('user' in value)) {
         return false;
     }
 
     const user = value.user;
-    return typeof user === 'object'
+    return typeof value.token === 'string'
+        && typeof user === 'object'
         && user !== null
-        && 'id' in user
-        && typeof user.id === 'number'
-        && 'email' in user
-        && typeof user.email === 'string';
+        && 'userId' in user
+        && typeof user.userId === 'number'
+        && 'userEmail' in user
+        && typeof user.userEmail === 'string';
 }
 
 function getApiError(value: unknown): string | null {
@@ -46,14 +49,14 @@ export default function LoginScreen() {
 
     async function handleLogin() {
         const normalizedEmail = email.trim();
-        if (!normalizedEmail.includes('@') || password.length < 6) {
-            setError('Email inválido ou password com menos de 6 caracteres.');
+        if (!normalizedEmail.includes('@') || password.length < 8) {
+            setError('Email inválido ou password com menos de 8 caracteres.');
             return;
         }
 
         const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
         if (!apiUrl) {
-            console.log('O URL da API não está configurada.');
+            setError('O URL da API não está configurado.');
             return;
         }
 
@@ -63,16 +66,16 @@ export default function LoginScreen() {
         try {
             let response: Response;
             try {
-                response = await fetch(`${apiUrl}/api/auth/login`, {
+                response = await fetch(`${apiUrl}/api/auth/sign-in`, {
                     method: 'POST',
                     headers: {
                         Accept: 'application/json',
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ email: normalizedEmail, password }),
+                    body: JSON.stringify({ userEmail: normalizedEmail, userPassword: password }),
                 });
             } catch {
-                console.log('Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.');
+                setError('Não foi possível contactar o servidor. Verifica a ligação e tenta novamente.');
                 return;
             }
 
@@ -82,21 +85,23 @@ export default function LoginScreen() {
                 try {
                     responseBody = JSON.parse(responseText) as unknown;
                 } catch {
-                    throw new Error('O servidor devolveu uma resposta inválida.');
+                    throw new Error(`O servidor devolveu uma resposta inválida. ${responseText}`);
                 }
             }
 
             if (!response.ok) {
                 setError(response.status === 401
-                    ? 'Email ou palavra-passe incorretos.'
+                    ? 'Email ou palavra-passe incorretos. '
                     : getApiError(responseBody) ?? 'Não foi possível iniciar sessão. Tenta novamente.');
                 return;
             }
 
             if (!isLoginResponse(responseBody)) {
-                throw new Error('A resposta de login do servidor é inválida.');
+                throw new Error('A resposta de login do servidor é inválida ou não contém o ID do utilizador.');
             }
 
+            setCurrentUserId(responseBody.user.userId);
+            setCurrentAccessToken(responseBody.token);
             router.replace('/tabs');
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Não foi possível entrar. Tenta novamente.');
@@ -174,18 +179,6 @@ export default function LoginScreen() {
                         className="mb-3.5 h-[52px] items-center justify-center rounded-xl bg-[#f99d08] active:opacity-70">
                         {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-base font-bold text-white">Entrar</Text>}
                     </Pressable>
-
-                    <Pressable
-                        onPress={() => alert('Criar conta')}
-                        className="h-[52px] items-center justify-center rounded-xl border border-[#aaa] active:opacity-70">
-                        <Text className="text-base font-semibold text-[#806c0b]">Criar conta</Text>
-                    </Pressable>
-
-                    <Link href="/tabs" asChild>
-                        <Pressable className="mt-3 h-[52px] items-center justify-center rounded-xl border border-[#dedede] active:opacity-70">
-                            <Text className="text-sm font-medium text-[#555]">Ir para a página inicial (teste)</Text>
-                        </Pressable>
-                    </Link>
                 </View>
             </KeyboardAvoidingView>
         </SafeAreaView>
