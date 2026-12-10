@@ -1,7 +1,8 @@
-import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from './api.constants';
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 
 function createToken(expiration: number): string {
@@ -15,7 +16,10 @@ describe('AuthService', () => {
   beforeEach(() => {
     localStorage.removeItem('beetector.auth.session');
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting()
+      ]
     });
 
     service = TestBed.inject(AuthService);
@@ -30,7 +34,9 @@ describe('AuthService', () => {
   it('restores the authenticated user and token from local storage', () => {
     const token = createToken(Math.floor(Date.now() / 1000) + 3600);
     service.login('user@example.com', 'password').subscribe();
-    httpTestingController.expectOne(`${API_BASE_URL}/auth/sign-in`).flush({
+    const request = httpTestingController.expectOne(`${API_BASE_URL}/auth/sign-in`);
+    expect(request.request.headers.has('Authorization')).toBeFalse();
+    request.flush({
       token,
       user: {
         userId: 7,

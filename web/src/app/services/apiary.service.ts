@@ -1,4 +1,4 @@
-import { HttpClient} from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, throwError } from 'rxjs';
 import { API_BASE_URL } from './api.constants';
@@ -57,15 +57,24 @@ export class ApiaryService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
 
-  getApiaries(): Observable<ApiaryViewModel[]> {
+  private getUrl(): string | null {
     const userId = this.authService.currentUser?.userId;
     const token = this.authService.getAccessToken();
-    if (userId === undefined || !token) {
-      return throwError(() => new Error('É necessário iniciar sessão para carregar os apiários.'));
-    }
+    if (userId === undefined || !token) return null;
+
+    return `${API_BASE_URL}/users/${userId}/apiaries`;
+  }
+
+  private notAuthenticated(): Observable<never> {
+    return throwError(() => new Error('É necessário iniciar sessão para gerir os apiários e colmeias.'));
+  }
+
+  getApiaries(): Observable<ApiaryViewModel[]> {
+    const url = this.getUrl();
+    if (!url) return this.notAuthenticated();
 
     return this.http
-      .get<ApiaryApiDto[]>(`${API_BASE_URL}/users/${userId}/apiaries`)
+      .get<ApiaryApiDto[]>(url)
       .pipe(
         map((items) =>
           items.map((item, index) => ({
