@@ -31,14 +31,6 @@ export default function HivePopup({
         }
     }
 
-    /* function handleCodeChange(value: string) {
-        if (code.length == 4) {
-            value = value + "-";
-        }
-        setCode(value);
-        setError(null);
-    } */
-
     return (
         <Modal
             onRequestClose={handleClose}
