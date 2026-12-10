@@ -18,6 +18,10 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 app:
   jwt:
