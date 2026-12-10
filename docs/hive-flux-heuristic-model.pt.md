@@ -13,7 +13,7 @@ Para inferir se a variação líquida de abelhas no interior da colmeia ($\Delta
 Optou-se explicitamente por uma abordagem heurística em detrimento de um modelo estatístico inferencial ou de aprendizagem automática pelos seguintes motivos:
 
 1. **Ausência de Dados Rotulados (*Ground Truth*):** Um modelo estatístico (ex.: regressão logística, séries temporais ou modelos de Markov) exige uma amostra histórica calibrada com contagens direcionais reais para estimar parâmetros empíricos, variância e intervalos de confiança.
-2. **Transparência e Rigor Académico:** Inferir probabilidades estatísticas sem dados empíricos de calibração introduziria um falso rigor matemático. A heurística assume o papel de *baseline* determinística fundamentada no conhecimento etológico da espécie *Apis mellifera*.
+2. **Transparência e Rigor Académico:** Inferir probabilidades estatísticas sem dados empíricos de calibração introduziria um falso rigor matemático. A heurística assume o papel de *baseline* determinística fundamentada no conhecimento etológico e nos ritmos circadianos documentados para a espécie *Apis mellifera* (Moore et al., 1989; Abou-Shaara, 2014).
 
 ---
 
@@ -22,14 +22,14 @@ Optou-se explicitamente por uma abordagem heurística em detrimento de um modelo
 Para cada janela temporal $t$ (por omissão, blocos de 15 minutos) com $N_t$ passagens detetadas:
 
 ### 3.1. Filtragem de Ruído
-Movimentos residuais na pista de voo (abelhas guardas ou ventilação) são descartados através de um limiar mínimo ($\tau$):
+Movimentos residuais na pista de voo — como abelhas guardas ou comportamento de ventilação na entrada (Tu et al., 2016) — são descartados através de um limiar mínimo ($\tau$):
 
 $$N_t < \tau \implies \Delta \text{Colmeia}_t = 0$$
 
 *(Valor por omissão: $\tau = 5$ passagens por bloco de 15 minutos).*
 
 ### 3.2. Fator de Direcionalidade Horária ($D$)
-A direção dominante do fluxo é modelada através de uma função em escada $D(h) \in [-1, 1]$, onde $+1$ representa 100% de saídas e $-1$ representa 100% de entradas, refletindo o ciclo circadiano de forrageamento:
+A direção dominante do fluxo é modelada através de uma função em escada $D(h) \in [-1, 1]$, onde $+1$ representa 100% de saídas e $-1$ representa 100% de entradas, refletindo o ciclo circadiano de forrageamento da espécie (Abou-Shaara, 2014):
 
 | Período do Dia | Intervalo Horário ($h$) | Comportamento Etológico Dominante | Peso ($D$) | Saldo na Colmeia |
 | :--- | :--- | :--- | :---: | :--- |
@@ -47,9 +47,9 @@ A variação líquida de população no interior da colmeia no intervalo $t$ é 
 
 $$\Delta \text{Colmeia}_t = \text{Entradas}_t - \text{Saídas}_t = -(N_t \times D(h))$$
 
-* **$\Delta \text{Colmeia}_t < 0$:** Saldo negativo (fluxo líquido de saída).
-* **$\Delta \text{Colmeia}_t > 0$:** Saldo positivo (fluxo líquido de entrada).
-* **$\Delta \text{Colmeia}_t = 0$:** Saldo neutro (estabilidade).
+- **$\Delta \text{Colmeia}_t < 0$:** Saldo negativo (fluxo líquido de saída).
+- **$\Delta \text{Colmeia}_t > 0$:** Saldo positivo (fluxo líquido de entrada).
+- **$\Delta \text{Colmeia}_t = 0$:** Saldo neutro (estabilidade).
 
 ### 3.4. Condição de Fronteira (Reset Diário)
 Para evitar a acumulação de erro de deriva (*drift*) ao longo de vários dias, o balanço acumulado é reiniciado diariamente às `00:00`, assumindo a premissa biológica de que a totalidade da colónia pernoita no interior da colmeia.
@@ -59,11 +59,19 @@ Para evitar a acumulação de erro de deriva (*drift*) ao longo de vários dias,
 ## 4. Limitações Conhecidas e Trabalho Futuro
 
 ### Limitações Atuais
-* **Invariância Meteorológica:** O modelo atual não pondera variáveis exógenas (temperatura exterior, precipitação, velocidade do vento ou radiação solar), que alteram os horários reais de voo.
-* **Eventos Anómalos:** Enxameações, pilhagem ou voos de orientação massivos de abelhas jovens geram picos atípicos que a tabela horária estática não distingue.
-* **Ausência de Incerteza:** Sendo determinístico, o modelo produz uma estimativa pontual sem margem de erro associada.
+- **Invariância Meteorológica:** O modelo atual não pondera variáveis exógenas (temperatura exterior, precipitação, velocidade do vento ou radiação solar), que alteram os horários reais de voo.
+- **Eventos Anómalos:** Enxameações, pilhagem ou voos de orientação massivos de abelhas jovens geram picos atípicos que a tabela horária estática não distingue.
+- **Ausência de Incerteza:** Sendo determinístico, o modelo produz uma estimativa pontual sem margem de erro associada.
 
 ### Evolução para Modelo Estatístico (Roadmap)
 Numa iteração futura, este modelo heurístico servirá de referência para comparação assim que forem recolhidos dados rotulados (via sensores óticos duplos em quadratura ou visão computacional na entrada):
 1. **Estimação Empírica:** Substituição dos pesos fixos $D(h)$ pelas proporções médias observadas $\hat{p}(h)$ e respetivos desvios-padrão.
 2. **Modelação Probabilística:** Implementação de uma regressão logística multivariada $P(\text{Saída} \mid h, T_{\text{ext}}, \text{Luz})$ para calcular intervalos de confiança sobre o saldo estimado.
+
+---
+
+## 5. Referências Bibliográficas
+
+* **Abou-Shaara, H. F. (2014).** *The foraging behaviour of honey bees, Apis mellifera: a review*. Veterinarni Medicina, 59(1), 1–10. [Aceder ao artigo](https://vetmed.agriculturejournals.cz/pdfs/vet/2014/01/01.pdf)
+* **Moore, D., Siegfried, D., Wilson, R., & Rankin, M. A. (1989).** *The Influence of Time of Day on the Foraging Behavior of the Honeybee, Apis mellifera*. Journal of Biological Rhythms, 4(3), 305–325. [DOI: 10.1177/074873048900400301](https://doi.org/10.1177/074873048900400301)
+* **Tu, G. J., Hansen, M. K., Kryger, P., & Ahrendt, P. (2016).** *Automatic behaviour analysis system for honeybees using computer vision*. Computers and Electronics in Agriculture, 122, 10–18. [DOI: 10.1016/j.compag.2016.01.011](https://doi.org/10.1016/j.compag.2016.01.011)

@@ -1,6 +1,6 @@
 package com.beetector.api.dtos.response;
 
-import com.beetector.api.models.Apiary;
+import com.beetector.api.models.Apiaries;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,12 +11,12 @@ public record ApiaryResponse(
     BigDecimal apiaryLat,
     BigDecimal apiaryLon,
     List<HiveResponse> hives) {
-    public static ApiaryResponse fromEntity(Apiary apiary, List<HiveResponse> hives) {
+    public static ApiaryResponse fromEntity(Apiaries apiaries, List<HiveResponse> hives) {
         return new ApiaryResponse(
-            apiary.getApiaryId(),
-            apiary.getApiaryName(),
-            apiary.getApiaryLat(),
-            apiary.getApiaryLon(),
+            apiaries.getApiaryId(),
+            apiaries.getApiaryName(),
+            apiaries.getApiaryLat(),
+            apiaries.getApiaryLon(),
             hives);
     }
 }

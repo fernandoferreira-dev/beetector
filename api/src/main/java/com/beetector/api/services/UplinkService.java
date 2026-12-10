@@ -43,6 +43,7 @@ public class UplinkService {
      */
     @Transactional
     public void process(TtnUplinkRequest request) {
+        request = request.unwrapped();
         var msg = request.uplinkMessage();
         if (msg == null || msg.decodedPayload() == null || msg.decodedPayload().hives() == null) {
             return; // o decoder falhou ou não é um uplink de dados

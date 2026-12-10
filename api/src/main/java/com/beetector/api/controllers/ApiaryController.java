@@ -1,8 +1,11 @@
 package com.beetector.api.controllers;
 
 import com.beetector.api.config.ApiController;
+import com.beetector.api.config.PagedResponse;
 import com.beetector.api.dtos.response.ApiaryResponse;
 import com.beetector.api.services.ApiaryService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,9 +25,10 @@ public class ApiaryController implements ApiController {
     }
 
     @GetMapping
-    public List<ApiaryResponse> getUserApiaries(
-            @PathVariable("userId") int userId
+    public ResponseEntity<List<ApiaryResponse>> getUserApiaries(
+        @PathVariable("userId") int userId,
+        Pageable pageable
     ) {
-        return apiaryService.getUserApiaries(userId);
+        return PagedResponse.of(apiaryService.getUserApiaries(userId, pageable));
     }
 }

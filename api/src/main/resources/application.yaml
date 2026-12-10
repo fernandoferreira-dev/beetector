@@ -10,9 +10,18 @@ spring:
     username: ${DB_USER:root}
     password: ${DB_PASSWORD:}
     driver-class-name: org.mariadb.jdbc.Driver
+  data:
+    web:
+      pageable:
+        default-page-size: 10
+        max-page-size: 20
 
 server:
   port: ${SERVER_PORT:8080}
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 app:
   jwt:

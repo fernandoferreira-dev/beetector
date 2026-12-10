@@ -1,6 +1,7 @@
 package com.beetector.api.services;
 
 import com.beetector.api.dtos.response.ReadingResponse;
+import com.beetector.api.models.Hives;
 import com.beetector.api.models.Readings;
 import com.beetector.api.repositories.HiveRepository;
 import com.beetector.api.repositories.ReadingRepository;
@@ -78,7 +79,10 @@ public class ReadingsService {
     }
 
     private void checkHiveOwner(int userId, int hiveId) {
-        hiveRepository.findByHiveIdAndUserId(hiveId, userId)
+        Hives hive = hiveRepository.findById((long) hiveId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada"));
+        if (hive.getUserId() != userId) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada");
+        }
     }
 }

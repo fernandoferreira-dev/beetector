@@ -5,11 +5,10 @@ import com.beetector.api.exceptions.UserNotFoundException;
 import com.beetector.api.models.Hives;
 import com.beetector.api.repositories.HiveRepository;
 import com.beetector.api.repositories.UserRepository;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
 
 /** Provides user-scoped hive queries. */
 @Service
@@ -29,13 +28,13 @@ public class HiveService {
      * @return response records for the user's hives
      * @throws UserNotFoundException if the user does not exist
      */
-    public List<HiveResponse> getUserHives (Integer userId) {
+    public Page<HiveResponse> getUserHives (Integer userId, Pageable pageable) {
 
         if (!userRepository.existsByUserId(userId)){
             throw  new UserNotFoundException(String.valueOf(userId));
         }
 
-        return hiveRepository.findByUserId(userId);
+        return hiveRepository.findByUserIdOrderByHiveIdAsc(userId, pageable);
     }
 
     /**
@@ -44,12 +43,12 @@ public class HiveService {
      * @return response records for the user's favourite hives
      * @throws UserNotFoundException if the user does not exist
      */
-    public List<HiveResponse> getUserFavoritedHives (Integer userId) {
+    public Page<HiveResponse> getUserFavoritedHives (Integer userId, Pageable pageable) {
         if (!userRepository.existsByUserId(userId)){
             throw  new UserNotFoundException(String.valueOf(userId));
         }
 
-        return hiveRepository.findByUserIdAndFavoriteTrue(userId);
+        return hiveRepository.findByUserIdAndFavoriteTrueOrderByHiveIdAsc(userId, pageable);
     }
 
     /**

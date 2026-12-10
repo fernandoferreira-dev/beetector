@@ -1,6 +1,7 @@
 package com.beetector.api.dtos.response;
 
 import com.beetector.api.models.Hives;
+import com.beetector.api.models.Readings;
 
 /**
  * Public hive details returned by user hive endpoints.
@@ -25,12 +26,19 @@ public record HiveResponse(
      * @return public hive response fields
      */
     public static HiveResponse fromEntity(Hives hives){
+        return fromEntities(hives, null);
+    }
+
+    public static HiveResponse fromEntities(Hives hives, Readings readings){
+        Integer battery = (readings != null && readings.getBatteryPct() != null)
+            ? readings.getBatteryPct()
+            : hives.getBatteryPercentage();
         return new HiveResponse(
                 hives.getHiveId(),
                 hives.getHiveName(),
                 hives.getHiveLat(),
                 hives.getHiveLon(),
-                hives.getBatteryPercentage(),
+                battery,
                 hives.isFavorite()
         );
     }

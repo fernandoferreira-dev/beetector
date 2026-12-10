@@ -1,6 +1,7 @@
 package com.beetector.api.dtos.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonAlias;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,8 +9,13 @@ import java.util.List;
 /** TTN webhook payload containing device identity and an uplink message. */
 public record TtnUplinkRequest(
         @JsonProperty("end_device_ids") EndDeviceIds endDeviceIds,
-        @JsonProperty("uplink_message") UplinkMessage uplinkMessage
+        @JsonProperty("uplink_message") UplinkMessage uplinkMessage,
+        @JsonProperty("data") TtnUplinkRequest data
 ) {
+    public TtnUplinkRequest unwrapped() {
+        return data == null ? this : data;
+    }
+
         /** TTN identifiers for the device that produced the uplink. */
     public record EndDeviceIds(@JsonProperty("dev_eui") String devEui) {}
 
@@ -40,14 +46,14 @@ public record TtnUplinkRequest(
 
         /** Sensor values and state codes reported for one hive. */
     public record HiveData(
-            @JsonProperty("hive_id") String hiveId,
+            @JsonProperty("hive_id") @JsonAlias("c6_id") String hiveId,
             Double temperature,
-            Double humidity,
-            @JsonProperty("sound_dbfs") Double soundDbfs,
+            @JsonProperty("humidity") @JsonAlias("humidity_pct") Double humidity,
+            @JsonProperty("sound_dbfs") @JsonAlias("audio_level_db") Double soundDbfs,
             @JsonProperty("bee_count") Integer beeCount,
             @JsonProperty("state_worst_code") Integer stateWorstCode,
-            @JsonProperty("state_last_code") Integer stateLastCode,
-            @JsonProperty("freq_hz") Integer freqHz,
+            @JsonProperty("state_last_code") @JsonAlias("state_code") Integer stateLastCode,
+            @JsonProperty("freq_hz") @JsonAlias("audio_freq_hz") Integer freqHz,
             @JsonProperty("battery_mv") Integer batteryMv,
             @JsonProperty("battery_pct") Integer batteryPct
     ) {}

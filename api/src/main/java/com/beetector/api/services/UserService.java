@@ -12,6 +12,10 @@ import com.beetector.api.models.UserRole;
 import com.beetector.api.models.Users;
 import com.beetector.api.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -32,11 +36,9 @@ public class UserService {
     }
 
     /** @return public profiles for all users, without password data */
-    public List<UserResponse> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(UserResponse::fromEntity)
-                .toList();
+    public Page<UserResponse> getAllUsers(Pageable pageable) {
+        Pageable page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("userId"));
+        return userRepository.findAll(page).map(UserResponse::fromEntity);
     }
 
     /**
