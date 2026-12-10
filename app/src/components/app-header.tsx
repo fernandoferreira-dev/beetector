@@ -1,7 +1,7 @@
 import { usePathname } from "expo-router";
 import { Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import ProfilePopup from "@/components/app-profilePopup";
 import { appTabs } from "@/constants/app-tabs";
 
 interface AppHeaderProps {
@@ -9,6 +9,8 @@ interface AppHeaderProps {
 }
 
 export default function AppHeader({ onProfilePress }: AppHeaderProps) {
+    const [isPopupVisible, setIsPopupVisible] = useState(false);
+
     const pathname = usePathname();
     //this is to display the name of the page on the header
     const currentTab = appTabs.find(({ path }) =>
@@ -26,7 +28,7 @@ export default function AppHeader({ onProfilePress }: AppHeaderProps) {
                 <Pressable
                     accessibilityLabel="Perfil"
                     accessibilityRole="button"
-                    onPress={onProfilePress}
+                    onPress={isPopupVisible(true)}
                     className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:opacity-70"
                 >
                     <Image
@@ -36,6 +38,15 @@ export default function AppHeader({ onProfilePress }: AppHeaderProps) {
                     />
                 </Pressable>
             </View>
+            <ProfilePopup
+                visible={isPopupVisible}
+                onClose={() => setIsPopupVisible(false)}   
+            />
         </SafeAreaView>
+
     );
 }
+function useState(arg0: boolean): [any, any] {
+    throw new Error("Function not implemented.");
+}
+
