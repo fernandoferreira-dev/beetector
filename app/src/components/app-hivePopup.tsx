@@ -31,6 +31,14 @@ export default function HivePopup({
         }
     }
 
+    /* function handleCodeChange(value: string) {
+        if (code.length == 4) {
+            value = value + "-";
+        }
+        setCode(value);
+        setError(null);
+    } */
+
     return (
         <Modal
             onRequestClose={handleClose}
@@ -50,14 +58,16 @@ export default function HivePopup({
                         Código de Resgate da Colmeia
                     </Text>
                     <View className="mb-6 mt-3 h-0.5 bg-[#A8A6A1]" />
-
                     <TextInput
                         value={code}
                         onChangeText={(value) => {
+                            if (code.length == 3) {
+                                value += "-";
+                            }
                             setCode(value);
                             setError(null);
                         }}
-                        placeholder="1234-1234"
+                        placeholder="xxxx-xxxx"
                         placeholderTextColor="#6B6B6B"
                         autoCapitalize="characters"
                         autoCorrect={false}

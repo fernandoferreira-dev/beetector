@@ -9,7 +9,7 @@ export default function MapScreen() {
         >
             <View className="flex-1 items-center justify-center">
                 <Text className="text-2xl font-bold text-[#171717]">
-                    asd
+                    map
                 </Text>
             </View>
         </SafeAreaView>
