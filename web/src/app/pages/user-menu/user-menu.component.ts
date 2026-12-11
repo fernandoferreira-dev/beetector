@@ -1,6 +1,4 @@
 import { Component } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
 import { AccountComponent } from './account/account.component';
 import { ApiaryComponent } from './apiary/apiary.component';
 import { BillingComponent } from './billing/billing.component';
@@ -25,7 +23,6 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
   selector: 'app-user-menu',
   standalone: true,
   imports: [
-    RouterLink,
     AccountComponent,
     OrderComponent,
     HouseholdComponent,
@@ -39,20 +36,9 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
 
 export class UserMenuComponent {
   readonly menuSections = USER_MENU_SECTIONS;
-  readonly icons = icons;
   activeSection: UserMenuSection = USER_MENU_SECTIONS[0];
-
-  constructor(
-    public readonly authService: AuthService,
-    private readonly router: Router
-  ) {}
 
   selectSection(section: UserMenuSection): void {
     this.activeSection = section;
-  }
-
-  logout(): void {
-    this.authService.logout();
-    void this.router.navigateByUrl('/landing-page');
   }
 }

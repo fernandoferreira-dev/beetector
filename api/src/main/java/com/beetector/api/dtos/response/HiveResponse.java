@@ -11,6 +11,7 @@ import com.beetector.api.models.Readings;
  * @param hiveLon longitude of the hive
  * @param batteryPercentage latest known hive battery percentage
  * @param favorite whether the user marked this hive as a favourite
+ * @param latestReading latest sensor reading for the hive
  */
 public record HiveResponse(
         int hiveId,
@@ -18,7 +19,8 @@ public record HiveResponse(
         Double hiveLat,
         Double hiveLon,
         Integer batteryPercentage,
-        boolean favorite
+        boolean favorite,
+        ReadingResponse latestReading
 ) {
     /**
      * Creates a response containing the public fields of a persisted hive.
@@ -39,7 +41,8 @@ public record HiveResponse(
                 hives.getHiveLat(),
                 hives.getHiveLon(),
                 battery,
-                hives.isFavorite()
+                hives.isFavorite(),
+                readings == null ? null : ReadingResponse.fromEntity(readings, 0)
         );
     }
 }

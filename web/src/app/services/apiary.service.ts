@@ -45,6 +45,7 @@ export interface ReadingApiDto {
   temperature: number | null;
   humidityPct: number | null;
   beeCount: number | null;
+  beeBalance: number | null;
   audioLevelDb: number | null;
   audioFreqHz: number | null;
   stateCode: number | null;
@@ -80,8 +81,8 @@ export class ApiaryService {
           items.map((item, index) => ({
             id: item.apiaryId,
             name: item.apiaryName,
-            latitude: item.apiaryLat,
-            longitude: item.apiaryLon,
+            latitude: item.apiaryLat ?? item.hives[0]?.hiveLat ?? null,
+            longitude: item.apiaryLon ?? item.hives[0]?.hiveLon ?? null,
             expanded: index === 0,
             hives: item.hives.map((hive) => ({
               id: hive.hiveId,
