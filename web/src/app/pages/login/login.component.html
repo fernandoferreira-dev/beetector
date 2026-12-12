@@ -6,25 +6,25 @@
 </head>
 
 <body>
-    <div class="flex min-h-screen flex-col bg-[#E5E5E5]/20">
+    <div class="flex min-h-[calc(100dvh-4rem)] flex-col bg-[#E5E5E5]/20 min-[701px]:h-[calc(100dvh-4rem)] min-[701px]:overflow-hidden">
         <main
-            class="grid flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(12rem,40vh)] min-[701px]:grid-cols-2 min-[701px]:grid-rows-none font-['Nunito',sans-serif]">
+            class="grid flex-1 grid-cols-1 grid-rows-[auto_minmax(10rem,1fr)] min-[701px]:min-h-0 min-[701px]:grid-cols-2 min-[701px]:grid-rows-none font-['Nunito',sans-serif]">
             <section
-                class="mx-auto my-14 flex w-full max-w-sm flex-col self-center rounded-lg border border-solid border-gray-300 p-6 min-[701px]:my-20 bg-white p-6 ">
+                class="mx-auto my-6 flex w-full max-w-sm flex-col justify-center self-center rounded-lg border border-solid border-gray-300 bg-white p-6">
                 <div class="flex items-center justify-center gap-3">
                     <app-icon [icon]="icons.bee" class="h-10 w-10" />
-                    <h1 class="mt-4 z-0 text-4xl font-bold">Beetector</h1>
+                    <h1 class="z-0 text-4xl font-bold">Beetector</h1>
                 </div>
                 <form id="form_login" class="mt-4 flex w-full max-w-sm flex-col gap-3 self-center" (ngSubmit)="login()">
                     <h2 class="text-2xl font-bold">Login</h2>
-                    <label for="email" class="m-0">Email</label>
+                    <label for="email" class="m-0 text-sm font-medium">Email</label>
                     <input id="email" name="userEmail" [(ngModel)]="userEmail"
-                        class="box-border w-full rounded border border-gray-300 p-3" type="email"
+                        class="box-border w-full rounded border border-gray-300 px-3 py-2.5 text-sm" type="email"
                         autocomplete="username" required placeholder="Escreva o seu email...">
-                    <label for="password" class="m-0">Password</label>
+                    <label for="password" class="m-0 text-sm font-medium">Password</label>
                     <div class="relative">
                         <input id="password" name="userPassword" [(ngModel)]="userPassword"
-                            class="box-border w-full rounded border border-gray-300 p-3 pr-10"
+                            class="box-border w-full rounded border border-gray-300 px-3 py-2.5 pr-10 text-sm"
                             [type]="passwordVisible ? 'text' : 'password'" autocomplete="current-password" required
                             placeholder="Escreva a sua password...">
                         <button id="toggle-password" type="button"
@@ -36,34 +36,34 @@
                             </app-icon>
                         </button>
                     </div>
-                    <div class="flex items-center justify-between gap-3">
-                        <label for="remember-me" class="flex items-center gap-2 text-sm text-gray-700">
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <label for="remember-me" class="flex items-center gap-2 text-xs sm:text-sm text-gray-700">
                             <input id="remember-me" name="rememberMe" type="checkbox"
                                 class="h-4 w-4 rounded border-gray-300 accent-[#F59E0B]">
                             <span class="font-semibold">Lembrar-me</span>
                         </label>
-                        <a href="#" class="font-semibold text-sm text-blue-600 hover:underline">Esqueceu-se da
+                        <a href="#" class="font-semibold text-xs sm:text-sm text-blue-600 hover:underline">Esqueceu-se da
                             palavra-passe?</a>
                     </div>
                     <p class="text-sm text-red-600" role="alert" aria-live="assertive" [hidden]="!errorMessage">{{
                         errorMessage }}</p>
                     <button type="submit" [disabled]="isSubmitting"
-                        class="font-semibold mt-4 rounded bg-[#F59E0B] p-3 text-white shadow-lg transition-shadow hover:bg-[#EC9706] hover:shadow-lg disabled:opacity-60">
+                        class="font-semibold mt-2 rounded bg-[#F59E0B] px-3 py-3 text-sm text-white shadow-md transition-shadow hover:bg-[#EC9706] disabled:opacity-60">
                         Entrar
                     </button>
                     <button type="button" routerLink="/"
-                        class="font-semibold mt-1 rounded bg-[#ADADAD] p-2 text-white shadow-lg transition-shadow hover:bg-[#999999] hover:shadow-lg">
+                        class="font-semibold rounded bg-[#ADADAD] px-3 py-2.5 text-sm text-white shadow-md transition-shadow hover:bg-[#999999]">
                         Voltar
                     </button>
                 </form>
             </section>
-            <aside class="flex items-center justify-center bg-[#f3f5f2] p-8" aria-label="Ilustração">
-                <img class="h-80 w-full object-cover md:w-32 lg:w-48 xl:w-80 2xl:w-96 rounded-md
-" src="../../../assets/images/image.webp" alt="Imagem Promocional">
+            <aside class="flex min-h-0 items-center justify-center bg-[#f3f5f2] p-6" aria-label="Ilustração">
+                <img class="max-h-full w-full max-w-xs md:max-w-sm lg:max-w-md rounded-md object-contain"
+                    src="../../../assets/images/image.webp" alt="Imagem Promocional">
             </aside>
         </main>
 
-        <footer class="p-4 text-center ">
+        <footer class="px-4 py-2.5 text-center text-xs sm:text-sm">
             <p class="m-0">© 2026 Diogo Rocha - Fernando Ferreira - Jaime Quaresma</p>
         </footer>
     </div>

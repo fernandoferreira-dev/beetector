@@ -1,3 +1,29 @@
-<header>
+<header class="sticky top-0 z-30 h-16 border-b border-amber-100 bg-white/95 shadow-sm backdrop-blur">
+  <nav aria-label="Navegação principal"
+    class="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-5 py-2">
+    <a routerLink="/" aria-label="Beetector - página inicial"
+      class="flex shrink-0 items-center gap-2 text-xl font-bold text-gray-900 transition-colors hover:text-amber-600">
+      <app-icon [icon]="beeIcon" class="h-8 w-8 text-amber-500" />
+      <span>Beetector</span>
+    </a>
 
+    <div class="flex items-center gap-2 sm:gap-4">
+      @if (authService.currentUser; as user) {
+      <div class="flex min-w-0 items-center gap-3 rounded-xl bg-white px-3 py-1 shadow-sm sm:gap-5 sm:px-5">
+        <a routerLink="/user_menu" class="flex min-w-0 flex-col leading-tight">
+          <span class="truncate text-xs leading-4 text-gray-600">Bem-vindo, {{ user.userName }}</span>
+        </a>
+        <button type="button" (click)="logout()"
+          class="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 sm:px-3 sm:text-base">
+          Terminar sessão
+        </button>
+      </div>
+      } @else {
+      <a routerLink="/login"
+        class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-amber-600">
+        Iniciar sessão
+      </a>
+      }
+    </div>
+  </nav>
 </header>
