@@ -9,11 +9,11 @@ The entrance sensor is **non-directional** (it counts passages, not direction), 
 ```mermaid
 flowchart LR
     C6["Hive node<br/>XIAO ESP32-C6"] -- BLE --> S3["Cluster Head<br/>XIAO ESP32-S3 + Wio-SX1262"]
-    S3 -- LoRaWAN --> LoRa Gateway
-    LoRa Gateway -- "webhook" --> API["Spring Boot API"]
+    S3 -- LoRaWAN --> GW["LoRa Gateway"]
+    GW -- "TTN webhook" --> API["Spring Boot API"]
     API --- DB[("MariaDB")]
-    WEB["Angular web app"] -- REST + JWT --> API
-        Mobile["React Native app"] -- REST + JWT --> API
+    WEB["Angular web app"] -- "REST + JWT" --> API
+    MOB["React Native app"] -- "REST + JWT" --> API
 ```
 
 ## Repository layout
