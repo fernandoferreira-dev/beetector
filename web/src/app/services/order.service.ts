@@ -1,8 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { map, Observable, throwError } from 'rxjs';
-import { API_BASE_URL } from './api.constants';
-import { AuthService } from './auth.service';
+import { Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { UserApiService } from './user-api.service';
 
 export interface OrderViewModel {
     id: number;
@@ -25,19 +23,18 @@ interface OrderApiDto {
 }
 
 @Injectable({ providedIn: 'root' })
-export class OrderService {
-    private readonly http = inject(HttpClient);
-    private readonly authService = inject(AuthService);
+export class OrderService extends UserApiService {
+
+    private getUrl(): string | null {
+        return this.getUserUrl('orders');
+    }
 
     getOrders(): Observable<OrderViewModel[]> {
-        const userId = this.authService.currentUser?.userId;
-        const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) {
-            return throwError(() => new Error('É necessário iniciar sessão para carregar as encomendas'));
-        }
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para carregar as encomendas.');
 
         return this.http
-            .get<OrderApiDto[]>(`${API_BASE_URL}/users/${userId}/orders`)
+            .get<OrderApiDto[]>(url)
             .pipe(
                 map((items) =>
                     items.map((item) => ({

@@ -1,8 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
-import { API_BASE_URL } from './api.constants';
-import { AuthService } from './auth.service';
+import { UserApiService } from './user-api.service';
 
 export interface HiveViewModel {
     id: number;
@@ -54,19 +52,38 @@ export interface ReadingApiDto {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ApiaryService {
-    private readonly http = inject(HttpClient);
-    private readonly authService = inject(AuthService);
+export class ApiaryService extends UserApiService {
+
+    private getUrl(): string | null {
+        return this.getUserUrl('apiaries');
+    }
+
+    private toViewModel(apiary: ApiaryApiDto, hives: HiveViewModel[], expanded = false): ApiaryViewModel {
+        return {
+            id: apiary.apiaryId,
+            name: apiary.apiaryName,
+            latitude: apiary.apiaryLat,
+            longitude: apiary.apiaryLon,
+            expanded,
+            hives
+        };
+    }
+
+    private toViewApiaryModel(apiary: ApiaryApiDto): ApiaryViewModel {
+        return {
+            id: apiary.apiaryId,
+            name: apiary.apiaryName,
+            latitude: apiary.apiaryLat,
+            longitude: apiary.apiaryLon
+        };
+    }
 
     getApiaries(): Observable<ApiaryViewModel[]> {
-        const userId = this.authService.currentUser?.userId;
-        const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) {
-            return throwError(() => new Error('É necessário iniciar sessão para carregar os apiários.'));
-        }
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para carregar os apiários.');
 
         return this.http
-            .get<ApiaryApiDto[]>(`${API_BASE_URL}/users/${userId}/apiaries`)
+            .get<ApiaryApiDto[]>(url)
             .pipe(
                 switchMap((items) => {
                     if (items.length === 0) {
@@ -75,19 +92,17 @@ export class ApiaryService {
 
                     const apiaryRequests = items.map((item, index) => {
                         if (item.hives.length === 0) {
-                            return of({
-                                id: item.apiaryId,
-                                name: item.apiaryName,
-                                latitude: item.apiaryLat,
-                                longitude: item.apiaryLon,
-                                expanded: index === 0,
-                                hives: []
-                            });
+                            return of(this.toViewModel(item, [], index === 0));
                         }
 
-                        const hiveRequests = item.hives.map((hive) =>
-                            this.http
-                                .get<ReadingApiDto[]>(`${API_BASE_URL}/users/${userId}/hives/${hive.hiveId}/readings`)
+                        const hiveRequests = item.hives.map((hive) => {
+                            const readingsUrl = this.getUserUrl(`hives/${hive.hiveId}/readings`);
+                            if (!readingsUrl) {
+                                return this.notAuthenticated('É necessário iniciar sessão para carregar as colmeias.');
+                            }
+
+                            return this.http
+                                .get<ReadingApiDto[]>(readingsUrl)
                                 .pipe(catchError(() => of([])))
                                 .pipe(map((readings) => {
                                     const reading = readings.length > 0
@@ -103,18 +118,11 @@ export class ApiaryService {
                                         dailyBeeBalance: reading?.beeBalance ?? null,
                                         receivedAt: reading?.receivedAt ?? null
                                     };
-                                }))
-                        );
+                                }));
+                        });
 
                         return forkJoin(hiveRequests).pipe(
-                            map((hives) => ({
-                                id: item.apiaryId,
-                                name: item.apiaryName,
-                                latitude: item.apiaryLat,
-                                longitude: item.apiaryLon,
-                                expanded: index === 0,
-                                hives
-                            }))
+                            map((hives) => this.toViewModel(item, hives, index === 0))
                         );
                     });
 
@@ -122,4 +130,15 @@ export class ApiaryService {
                 })
             );
     }
+    /*
+    updateApiary(_apiaryId: number, _payload: { name: string; latitude: number | null; longitude: number | null }): Observable<ApiaryViewModel> {
+        const url = this.getUrl();
+        if(!url) return this.notAuthenticated('É necessário iniciar sessão para atualizar os apiários.');
+
+        return this.http
+            .get<ApiaryApiDto[]>(url)
+            .pipe(map((items) => items.map((item) => this.toViewModel(item))));
+
+    }
+            */
 }

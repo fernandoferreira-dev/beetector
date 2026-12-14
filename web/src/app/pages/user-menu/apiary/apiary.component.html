@@ -30,7 +30,7 @@
                         class="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-50">
                         <span
                             class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50">
-                            <app-icon [icon]="icons.bee" class="h-8 w-8" />
+                            <app-icon [icon]="icons.bee" class="h-9 w-9" />
                         </span>
 
                         <span class="min-w-0 flex-1">
@@ -42,7 +42,7 @@
                                 {{ apiary.hives.length }} {{ apiary.hives.length === 1 ? 'colmeia' : 'colmeias' }}
                             </span>
                         </span>
-
+                        <app-icon [icon]="icons.pencil" class="h-5 w-5" />
                         <app-icon [icon]="icons.chevronRight"
                             class="h-5 w-5 text-slate-500 transition-transform duration-200"
                             [style.transform]="apiary.expanded ? 'rotate(-90deg)' : 'rotate(0deg)'">

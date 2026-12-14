@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from './api.constants';
@@ -46,7 +46,7 @@ describe('AuthService', () => {
       }
     });
 
-    const restoredService = new AuthService(TestBed.inject(HttpClient));
+    const restoredService = TestBed.runInInjectionContext(() => new AuthService());
 
     expect(restoredService.getAccessToken()).toBe(token);
     expect(restoredService.currentUser?.userEmail).toBe('user@example.com');
@@ -63,7 +63,7 @@ describe('AuthService', () => {
       }
     }));
 
-    const restoredService = new AuthService(TestBed.inject(HttpClient));
+    const restoredService = TestBed.runInInjectionContext(() => new AuthService());
 
     expect(restoredService.getAccessToken()).toBeNull();
     expect(restoredService.currentUser).toBeNull();

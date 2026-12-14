@@ -1,8 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { map, Observable, throwError } from 'rxjs';
-import { API_BASE_URL } from './api.constants';
-import { AuthService } from './auth.service';
+import { Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { UserApiService } from './user-api.service';
 
 export interface HouseholdOrderAddressViewModel {
     id: number;
@@ -53,21 +51,15 @@ interface HouseholdBillingAddressApiDto {
 //Order
 export type NewHouseholdOrderAddress = Omit<HouseholdOrderAddressViewModel, 'id'>;
 @Injectable({ providedIn: 'root' })
-export class HouseholdOrderAddressService {
-    private readonly http = inject(HttpClient);
-    private readonly authService = inject(AuthService);
+export class HouseholdOrderAddressService extends UserApiService {
 
     private getUrl(): string | null {
-        const userId = this.authService.currentUser?.userId;
-        const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) return null;
-
-        return `${API_BASE_URL}/users/${userId}/householdorderaddresses`;
+        return this.getUserUrl('householdorderaddresses');
     }
 
     getHouseholdOrderAddress(): Observable<HouseholdOrderAddressViewModel[]> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de entrega.');
 
         return this.http
             .get<HouseholdOrderAddressApiDto[]>(url)
@@ -76,7 +68,7 @@ export class HouseholdOrderAddressService {
 
     postHouseholdOrderAddress(address: NewHouseholdOrderAddress): Observable<HouseholdOrderAddressViewModel> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de entrega.');
 
         const { label, ...rest } = address;
         const body = { ...rest, addressLabel: label };
@@ -88,13 +80,9 @@ export class HouseholdOrderAddressService {
 
     deleteHouseholdOrderAddress(addressId: number): Observable<void> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de entrega.');
 
         return this.http.delete<void>(`${url}/${addressId}`);
-    }
-
-    private notAuthenticated(): Observable<never> {
-        return throwError(() => new Error('É necessário iniciar sessão para gerir as moradas de entrega.'));
     }
 
     private toViewModel({ addressId, addressLabel, ...rest }: HouseholdOrderAddressApiDto): HouseholdOrderAddressViewModel {
@@ -105,21 +93,15 @@ export class HouseholdOrderAddressService {
 //Billing
 export type NewHouseholdBillingAddress = Omit<HouseholdBillingAddressViewModel, 'id'>;
 @Injectable({ providedIn: 'root' })
-export class HouseholdBillingAddressService {
-    private readonly http = inject(HttpClient);
-    private readonly authService = inject(AuthService);
+export class HouseholdBillingAddressService extends UserApiService {
 
     private getUrl(): string | null {
-        const userId = this.authService.currentUser?.userId;
-        const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) return null;
-
-        return `${API_BASE_URL}/users/${userId}/householdbillingaddresses`;
+        return this.getUserUrl('householdbillingaddresses');
     }
 
     getHouseholdBillingAddress(): Observable<HouseholdBillingAddressViewModel[]> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de faturação.');
 
         return this.http
             .get<HouseholdBillingAddressApiDto[]>(url)
@@ -128,7 +110,7 @@ export class HouseholdBillingAddressService {
 
     postHouseholdBillingAddress(address: NewHouseholdBillingAddress): Observable<HouseholdBillingAddressViewModel> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de faturação.');
 
         return this.http
             .post<HouseholdBillingAddressApiDto>(url, address)
@@ -137,13 +119,9 @@ export class HouseholdBillingAddressService {
 
     deleteHouseholdBillingAddress(addressId: number): Observable<void> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir as moradas de faturação.');
 
         return this.http.delete<void>(`${url}/${addressId}`);
-    }
-
-    private notAuthenticated(): Observable<never> {
-        return throwError(() => new Error('É necessário iniciar sessão para gerir as moradas de Faturação.'));
     }
 
     private toViewModel({ addressId, ...rest }: HouseholdBillingAddressApiDto): HouseholdBillingAddressViewModel {

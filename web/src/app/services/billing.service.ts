@@ -1,8 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { map, Observable, throwError } from 'rxjs';
-import { API_BASE_URL } from './api.constants';
-import { AuthService } from './auth.service';
+import { Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { UserApiService } from './user-api.service';
 
 export interface BillingViewModel {
     id: number;
@@ -16,20 +14,10 @@ interface BillingApiDto {
 
 export type NewBillingEmail = Pick<BillingApiDto, 'billingEmail'>;
 @Injectable({ providedIn: 'root' })
-export class BillingService {
-    private readonly http = inject(HttpClient);
-    private readonly authService = inject(AuthService);
+export class BillingService extends UserApiService {
 
     private getUrl(): string | null {
-        const userId = this.authService.currentUser?.userId;
-        const token = this.authService.getAccessToken();
-        if (userId === undefined || !token) return null;
-
-        return `${API_BASE_URL}/users/${userId}/billings`;
-    }
-
-    private notAuthenticated(): Observable<never> {
-        return throwError(() => new Error('É necessário iniciar sessão para gerir os emails de faturação.'));
+        return this.getUserUrl('billings');
     }
 
     private toViewModel({ id, billingEmail }: BillingApiDto): BillingViewModel {
@@ -38,7 +26,7 @@ export class BillingService {
 
     getBillings(): Observable<BillingViewModel[]> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir os emails de faturação.');
 
         return this.http
             .get<BillingApiDto[]>(url)
@@ -51,7 +39,7 @@ export class BillingService {
 
     postBillingEmail(email: NewBillingEmail): Observable<BillingViewModel> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir os emails de faturação.');
 
         return this.http
             .post<BillingApiDto>(url, email)
@@ -60,7 +48,7 @@ export class BillingService {
 
     deleteBillingEmail(emailId: number): Observable<void> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir os emails de faturação.');
 
         return this.http.delete<void>(`${url}/${emailId}`);
     }

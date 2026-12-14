@@ -3,7 +3,7 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
-import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services/apiary.service';
+import { ApiaryService, ApiaryViewModel } from '../../../services/apiary.service';
 
 @Component({
   selector: 'app-apiary',
@@ -20,6 +20,12 @@ export class ApiaryComponent implements OnInit {
   apiaries: ApiaryViewModel[] = [];
   loading = false;
   errorMessage: string | null = null;
+  hiveFormOpen = false;
+  hiveSubmitting = false;
+  hiveError: string | null = null;
+  hiveForm = {
+
+  };
 
   ngOnInit(): void {
     this.loadApiaries();
@@ -45,15 +51,13 @@ export class ApiaryComponent implements OnInit {
       });
   }
 
-  toggleApiary(apiary: ApiaryViewModel): void {
-    apiary.expanded = !apiary.expanded;
-  }
-
   trackApiary(_index: number, apiary: ApiaryViewModel): number {
     return apiary.id;
   }
 
-  trackHive(_index: number, hive: HiveViewModel): number {
-    return hive.id;
+
+
+  openApiaryForm(): void {
+    
   }
 }

@@ -1,7 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, map, tap, throwError } from 'rxjs';
-import { API_BASE_URL } from './api.constants';
+import { ApiService } from './api.service';
 
 interface AuthenticatedUser {
   userId: number;
@@ -31,12 +30,13 @@ interface PersistedSession {
 }
 
 @Injectable({ providedIn: 'root' })
-export class AuthService {
+export class AuthService extends ApiService {
   private static readonly sessionStorageKey = 'beetector.auth.session';
   private accessToken: string | null = null;
   currentUser: AuthenticatedUser | null = null;
 
-  constructor(private readonly http: HttpClient) {
+  constructor() {
+    super();
     this.restoreSession();
   }
   updateUserTop(payload: UpdateUserTopPayload): Observable<AuthenticatedUser> {
@@ -50,7 +50,7 @@ export class AuthService {
     }
 
     return this.http
-      .patch<AuthenticatedUser>(`${API_BASE_URL}/users/${this.currentUser.userId}`, payload)
+      .patch<AuthenticatedUser>(this.getApiUrl(`users/${this.currentUser.userId}`), payload)
       .pipe(
         tap((updatedUser) => {
           if(!this.accessToken) return;
@@ -73,12 +73,12 @@ export class AuthService {
     }
 
     return this.http
-      .patch<void>(`${API_BASE_URL}/users/${this.currentUser.userId}/password`, payload);
+      .patch<void>(this.getApiUrl(`users/${this.currentUser.userId}/password`), payload);
   }
 
   login(userEmail: string, userPassword: string): Observable<void> {
     return this.http
-      .post<SignInResponse>(`${API_BASE_URL}/auth/sign-in`, { userEmail, userPassword })
+      .post<SignInResponse>(this.getApiUrl('auth/sign-in'), { userEmail, userPassword })
       .pipe(
         tap((response) => {
           this.accessToken = response.token;
