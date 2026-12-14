@@ -1,58 +1,70 @@
 # API
 
+Spring Boot backend: authentication, user/apiary/hive queries, TTN uplink ingestion and hive-flux estimation.
+
 ## Stack
-- Java + Spring Boot
-- Spring Data JPA
-- MariaDB
-- Maven
+
+- Java 25, Spring Boot 4.2
+- Spring Data JPA + MariaDB (H2 for tests)
+- Spring Security with stateless JWT (HS256)
+- springdoc (Swagger UI)
+- Maven (`./mvnw` wrapper included)
+- Spotless (Palantir Java Format)
 
 ## Requirements
+
 - JDK 25+
-- MariaDB 11.8.6+
+- MariaDB 11.8+ with the schema from [`../docs/db.sql`](../docs/db.sql)
 
-## Execution
-```./mvnw spring-boot:run```
+## Run
 
-## Files
+```bash
+cp ../.env.example ../.env     # fill in DB_*, JWT_SECRET, TTN_WEBHOOK_SECRET
+./mvnw spring-boot:run
 ```
-├── HELP.md
-├── mvnw
-├── mvnw.cmd
-├── pom.xml
-├── README.md
-└── src
-    ├── main
-    │   ├── java/com/beetector/api
-    │   │   ├── ApiApplication.java
-    │   │   ├── config
-    │   │   │   ├── ApiController.java
-    │   │   │   └── WebConfig.java
-    │   │   ├── controllers
-    │   │   │   ├── AuthController.java
-    │   │   │   ├── HiveController.java
-    │   │   │   ├── PageController.java
-    │   │   │   ├── UserController.java
-    │   │   │   └── WebhookController.java
-    │   │   ├── dtos
-    │   │   │   ├── request
-    │   │   │   │   └── CreateUserRequest.java
-    │   │   │   └── response
-    │   │   │       └── UserResponse.java
-    │   │   ├── exceptions
-    │   │   │   ├── RestExceptionHandler.java
-    │   │   │   └── UserNotFoundException.java
-    │   │   ├── models
-    │   │   │   ├── Hives.java
-    │   │   │   └── Users.java
-    │   │   ├── repositories
-    │   │   │   ├── HiveRepository.java
-    │   │   │   └── UserRepository.java
-    │   │   └── services
-    │   │       ├── HiveService.java
-    │   │       └── UserService.java
-    │   └── resources
-    │       ├── application.yaml
-    │       ├── static
-    │       └── templates
-    └── test
+
+The app reads `.env` from `../.env` or `./.env`. Swagger: http://localhost:8080/swagger-ui/index.html
+
+```bash
+./mvnw test             # tests (H2, profile "test")
+./mvnw spotless:apply   # format code
+```
+
+## Endpoints
+
+All routes below have the `/api` prefix (controllers implementing `ApiController`).
+
+| Method | Route | Access |
+| :--- | :--- | :--- |
+| POST | `/auth/sign-up`, `/auth/sign-in` | public |
+| POST | `/webhook/uplink` | `X-Webhook-Secret` header |
+| GET | `/users` | admin |
+| PUT, PATCH | `/users/{userId}` | owner or admin |
+| PATCH | `/users/{userId}/password` | owner or admin |
+| GET | `/users/{userId}/hives`, `/hives/favourites` | owner or admin |
+| GET | `/users/{userId}/apiaries` | owner or admin |
+| GET | `/users/{userId}/orders` | owner or admin |
+| GET | `/users/{userId}/hives/{hiveId}/readings` | owner or admin (`from`, `to` in ISO date-time) |
+| GET | `/users/{userId}/hives/{hiveId}/readings/latest` | owner or admin |
+
+List endpoints are paged (`page`, `size`, max 20) and return the total in the `X-Total-Count` header.
+
+## Uplink flow
+
+1. TTN decodes the payload ([`ttn_decoder.js`](../hardware/Comunicação%20BLE-LoRa/ttn_decoder.js)) and calls `POST /api/webhook/uplink`.
+2. `UplinkService` finds the gateway by `dev_eui`, ignores duplicates (same gateway and `received_at`) and saves the uplink.
+3. For each hive in the payload (matched by `c6_id`) it saves a reading and creates an `Events` row when the state changes.
+4. `ReadingsService` computes the daily balance with `BeeBalance` when readings are requested. See [the heuristic model](../docs/hive-flux-heuristic-model.md).
+
+## Structure
+
+```
+src/main/java/com/beetector/api
+├── config         security, JWT, CORS, OpenAPI, /api prefix, paged responses
+├── controllers    REST controllers
+├── dtos           request / response records
+├── exceptions     custom exceptions + RestExceptionHandler
+├── models         JPA entities
+├── repositories   Spring Data repositories
+└── services       business logic (BeeBalance = heuristic model)
 ```

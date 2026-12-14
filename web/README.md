@@ -1,27 +1,35 @@
-# BeetectorWeb
+# Web
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.17.
+Angular frontend for Beetector. In production it is built into the API jar and served as static files by Spring Boot.
 
-## Development server
+## Requirements
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Node.js 22 (same as the Dockerfile)
+- npm 10+
 
-## Code scaffolding
+## Run
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```bash
+npm ci
+npm start          # dev server on http://localhost:4200
+```
+
+The API must be running on port 8080 and `CLIENT_URL` in `.env` must include `http://localhost:4200` (CORS).
 
 ## Build
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```bash
+npm run build -- --configuration production
+```
 
-## Running unit tests
+The Dockerfile copies `dist/*/browser/` into `api/src/main/resources/static/`.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Routing
 
-## Running end-to-end tests
+Spring serves `index.html` for `/`, `/login`, `/user_menu` and `/landing-page` (see `PageController`). **A new frontend route needs to be added there too**, otherwise refreshing the page returns 404.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+## Icons
 
-## Further help
+Iconify icon names used in the app are listed in [`../docs/icons.txt`](../docs/icons.txt).
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+<!-- TODO: add folder structure and main pages -->
