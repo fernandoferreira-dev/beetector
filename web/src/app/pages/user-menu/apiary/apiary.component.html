@@ -71,6 +71,7 @@
                                     <p class="text-xs text-slate-500">Bateria: {{ hive.batteryPercentage ?? '—' }}{{
                                         hive.batteryPercentage === null ? '' : '%' }}</p>
                                 </div>
+                                <app-icon [icon]="icons.pencil" class="h-5 w-5" />
                             </article>
                         </ng-container>
                         <ng-template #noHives>

@@ -19,4 +19,9 @@ public record ApiaryResponse(
             apiaries.getApiaryLon(),
             hives);
     }
+    public record PatchApiaryRequest(
+        String name,
+        Double latitude,
+        Double longitude
+    ) {}
 }

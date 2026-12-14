@@ -69,18 +69,46 @@ export class ApiaryService extends UserApiService {
         };
     }
 
-    private toViewApiaryModel(apiary: ApiaryApiDto): ApiaryViewModel {
-        return {
-            id: apiary.apiaryId,
-            name: apiary.apiaryName,
-            latitude: apiary.apiaryLat,
-            longitude: apiary.apiaryLon
-        };
+    getHiveData(
+        hiveId: number,
+        name: string,
+        batteryPercentage: number | null,
+        currentStatus: string | null, 
+        temperature: number | null, 
+        humidityPercent: number | null, 
+        dailyBeeBalance: number | null
+    ): Observable<HiveViewModel> {
+        const url = this.getUserUrl(`hives/${hiveId}/readings`);
+
+        if (!url) {
+            return this.notAuthenticated(
+                'É necessário iniciar sessão para carregar os dados da colmeia.'
+            );
+        }
+
+        return this.http.get<ReadingApiDto[]>(url).pipe(
+            map((readings) => {
+                const reading = readings.length > 0
+                    ? readings[readings.length - 1]
+                    : null;
+
+                return {
+                    id: hiveId,
+                    name,
+                    batteryPercentage: reading?.batteryPct ?? batteryPercentage,
+                    currentStatus: reading?.stateCode?.toString() ?? currentStatus,
+                    temperature: reading?.temperature ?? temperature,
+                    humidityPercent: reading?.humidityPct ?? humidityPercent,
+                    dailyBeeBalance: reading?.beeBalance ?? dailyBeeBalance,
+                    receivedAt: reading?.receivedAt ?? null
+                };
+            })
+        );
     }
 
     getApiaries(): Observable<ApiaryViewModel[]> {
         const url = this.getUrl();
-        if (!url) return this.notAuthenticated('É necessário iniciar sessão para carregar os apiários.');
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para carregar os Apiários.');
 
         return this.http
             .get<ApiaryApiDto[]>(url)
@@ -130,15 +158,17 @@ export class ApiaryService extends UserApiService {
                 })
             );
     }
-    /*
-    updateApiary(_apiaryId: number, _payload: { name: string; latitude: number | null; longitude: number | null }): Observable<ApiaryViewModel> {
-        const url = this.getUrl();
-        if(!url) return this.notAuthenticated('É necessário iniciar sessão para atualizar os apiários.');
+
+    patchUserApiary(apiaryId: number, name: string, latitude: number | null, longitude: number | null): Observable<ApiaryViewModel> {
+        const url = this.getUserUrl(`apiaries/${apiaryId}`);
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para atualizar o apiário.');
+
+        const body = { name, latitude, longitude };
 
         return this.http
-            .get<ApiaryApiDto[]>(url)
-            .pipe(map((items) => items.map((item) => this.toViewModel(item))));
-
+            .patch<ApiaryApiDto>(url, body)
+            .pipe(
+                map((item) => this.toViewModel(item, [], true))
+            );
     }
-            */
 }
