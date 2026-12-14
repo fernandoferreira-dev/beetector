@@ -13,7 +13,7 @@ flowchart LR
     LoRa Gateway -- "webhook" --> API["Spring Boot API"]
     API --- DB[("MariaDB")]
     WEB["Angular web app"] -- REST + JWT --> API
-    Mobile["React Native app"] -- REST + JWT --> API
+        Mobile["React Native app"] -- REST + JWT --> API
 ```
 
 ## Repository layout
