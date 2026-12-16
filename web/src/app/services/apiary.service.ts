@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { UserApiService } from './user-api.service';
 
 export interface HiveViewModel {
@@ -10,6 +10,12 @@ export interface HiveViewModel {
     temperature: number | null;
     humidityPercent: number | null;
     dailyBeeBalance: number | null;
+    audioLevelDb: number | null;
+    audioFreqHz: number | null;
+    devEui: string | null;
+    gatewayBatteryPct: number | null;
+    rssi: number | null;
+    snr: number | null;
     receivedAt: string | null;
 }
 
@@ -49,6 +55,10 @@ export interface ReadingApiDto {
     stateCode: number | null;
     batteryMv: number | null;
     batteryPct: number | null;
+    devEui?: string | null;
+    gatewayBatteryPct?: number | null;
+    rssi?: number | null;
+    snr?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -76,9 +86,15 @@ export class ApiaryService extends UserApiService {
         currentStatus: string | null, 
         temperature: number | null, 
         humidityPercent: number | null, 
-        dailyBeeBalance: number | null
+        dailyBeeBalance: number | null,
+        audioLevelDb: number | null,
+        audioFreqHz: number | null,
+        devEui: string | null,
+        gatewayBatteryPct: number | null,
+        rssi: number | null,
+        snr: number | null
     ): Observable<HiveViewModel> {
-        const url = this.getUserUrl(`hives/${hiveId}/readings`);
+        const url = this.getUserUrl(`hives/${hiveId}/readings/latest`);
 
         if (!url) {
             return this.notAuthenticated(
@@ -86,12 +102,8 @@ export class ApiaryService extends UserApiService {
             );
         }
 
-        return this.http.get<ReadingApiDto[]>(url).pipe(
-            map((readings) => {
-                const reading = readings.length > 0
-                    ? readings[readings.length - 1]
-                    : null;
-
+        return this.http.get<ReadingApiDto | null>(url).pipe(
+            map((reading) => {
                 return {
                     id: hiveId,
                     name,
@@ -100,6 +112,12 @@ export class ApiaryService extends UserApiService {
                     temperature: reading?.temperature ?? temperature,
                     humidityPercent: reading?.humidityPct ?? humidityPercent,
                     dailyBeeBalance: reading?.beeBalance ?? dailyBeeBalance,
+                    audioLevelDb: reading?.audioLevelDb ?? audioLevelDb,
+                    audioFreqHz: reading?.audioFreqHz ?? audioFreqHz,
+                    devEui: reading?.devEui ?? devEui,
+                    gatewayBatteryPct: reading?.gatewayBatteryPct ?? gatewayBatteryPct,
+                    rssi: reading?.rssi ?? rssi,
+                    snr: reading?.snr ?? snr,
                     receivedAt: reading?.receivedAt ?? null
                 };
             })
@@ -124,18 +142,14 @@ export class ApiaryService extends UserApiService {
                         }
 
                         const hiveRequests = item.hives.map((hive) => {
-                            const readingsUrl = this.getUserUrl(`hives/${hive.hiveId}/readings`);
+                            const readingsUrl = this.getUserUrl(`hives/${hive.hiveId}/readings/latest`);
                             if (!readingsUrl) {
                                 return this.notAuthenticated('É necessário iniciar sessão para carregar as colmeias.');
                             }
 
                             return this.http
-                                .get<ReadingApiDto[]>(readingsUrl)
-                                .pipe(catchError(() => of([])))
-                                .pipe(map((readings) => {
-                                    const reading = readings.length > 0
-                                        ? readings[readings.length - 1]
-                                        : null;
+                                .get<ReadingApiDto | null>(readingsUrl)
+                                .pipe(map((reading) => {
                                     return {
                                         id: hive.hiveId,
                                         name: hive.hiveName,
@@ -144,6 +158,12 @@ export class ApiaryService extends UserApiService {
                                         temperature: reading?.temperature ?? null,
                                         humidityPercent: reading?.humidityPct ?? null,
                                         dailyBeeBalance: reading?.beeBalance ?? null,
+                                        audioLevelDb: reading?.audioLevelDb ?? null,
+                                        audioFreqHz: reading?.audioFreqHz ?? null,
+                                        devEui: reading?.devEui ?? null,
+                                        gatewayBatteryPct: reading?.gatewayBatteryPct ?? null,
+                                        rssi: reading?.rssi ?? null,
+                                        snr: reading?.snr ?? null,
                                         receivedAt: reading?.receivedAt ?? null
                                     };
                                 }));

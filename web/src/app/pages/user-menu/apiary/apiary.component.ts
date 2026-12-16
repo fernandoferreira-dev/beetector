@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
@@ -8,7 +9,7 @@ import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services
 @Component({
   selector: 'app-apiary',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent],
   templateUrl: './apiary.component.html'
 })
 export class ApiaryComponent implements OnInit {
@@ -22,12 +23,12 @@ export class ApiaryComponent implements OnInit {
   errorMessage: string | null = null;
   apiaryFormOpen = false;
   apiarySubmitting = false;
-  apiarySubmitError: string | null = null;
   apiaryError: string | null = null;
-  apiaryForm = {
+  selectedApiary: ApiaryViewModel | null = null;
+  apiaryForm: { name: string; latitude: number | null; longitude: number | null } = {
     name: '',
-    latitude: '',
-    longitude: ''
+    latitude: null,
+    longitude: null
   };
 
   ngOnInit(): void {
@@ -66,8 +67,12 @@ export class ApiaryComponent implements OnInit {
     apiary.expanded = !apiary.expanded;
   }
 
-  openApiaryForm(): void {
-    this.apiarySubmitError = null;
+  openApiaryForm(apiary: ApiaryViewModel): void {
+    this.selectedApiary = apiary;
+    this.apiaryForm.name = apiary.name;
+    this.apiaryForm.latitude = apiary.latitude;
+    this.apiaryForm.longitude = apiary.longitude;
+    this.apiaryError = null;
     this.apiaryFormOpen = true;
   }
 
@@ -76,36 +81,53 @@ export class ApiaryComponent implements OnInit {
       return;
     }
 
-    this.apiarySubmitError = null;
+    this.apiaryError = null;
     this.apiaryFormOpen = false;
+    this.selectedApiary = null;
   }
 
-  patchApiaries(apiaryId: number, changes: { name?: string; latitude?: number; longitude?: number }): void {
-    this.apiaryError = null;
-    const apiary = this.apiaries.find((item) => item.id === apiaryId);
+  patchApiaries(): void {
+    if (this.apiarySubmitting) {
+      return;
+    }
 
-    if (!apiary) {
+    this.apiaryError = null;
+
+    if (!this.selectedApiary) {
       this.apiaryError = 'Não foi possível encontrar o apiário para atualizar.';
       return;
     }
 
+    const { latitude, longitude } = this.apiaryForm;
+    if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
+      this.apiaryError = 'A latitude deve ser um número entre -90 e 90.';
+      return;
+    }
+
+    if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+      this.apiaryError = 'A longitude deve ser um número entre -180 e 180.';
+      return;
+    }
+
+    const apiary = this.selectedApiary;
     this.apiarySubmitting = true;
     this.apiaryService
       .patchUserApiary(
-        apiaryId,
-        changes.name ?? apiary.name,
-        changes.latitude ?? apiary.latitude,
-        changes.longitude ?? apiary.longitude
+        apiary.id,
+        this.apiaryForm.name,
+        latitude,
+        longitude
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updatedApiary) => {
           this.apiaries = this.apiaries.map((item) =>
-            item.id === apiaryId
+            item.id === apiary.id
               ? { ...updatedApiary, hives: apiary.hives, expanded: apiary.expanded }
               : item
           );
           this.apiarySubmitting = false;
+          this.closeApiaryForm();
         },
         error: (err: unknown) => {
           this.apiaryError =
@@ -120,6 +142,7 @@ export class ApiaryComponent implements OnInit {
   hiveFormOpen = false;
   selectedHive: HiveViewModel | null = null;
   hiveData: HiveViewModel | null = null;
+  activeHiveSection: 'telemetry' | 'events' | 'observations' = 'telemetry';
 
   getHiveData(hive: HiveViewModel): void {
     this.selectedHive = hive;
@@ -127,7 +150,7 @@ export class ApiaryComponent implements OnInit {
     this.hiveFormOpen = true;
     this.hiveLoading = true;
     this.hiveError = null;
-
+    this.activeHiveSection = 'telemetry'
     this.apiaryService
       .getHiveData(
         hive.id,
@@ -136,7 +159,13 @@ export class ApiaryComponent implements OnInit {
         hive.currentStatus,
         hive.temperature,
         hive.humidityPercent,
-        hive.dailyBeeBalance
+        hive.dailyBeeBalance,
+        hive.audioLevelDb,
+        hive.audioFreqHz,
+        hive.devEui,
+        hive.gatewayBatteryPct,
+        hive.rssi,
+        hive.snr
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

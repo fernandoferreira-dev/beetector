@@ -42,7 +42,57 @@
                                 {{ apiary.hives.length }} {{ apiary.hives.length === 1 ? 'colmeia' : 'colmeias' }}
                             </span>
                         </span>
-                        <app-icon [icon]="icons.pencil" class="h-5 w-5" />
+                        @if(selectedApiary?.id !== apiary.id)
+                        {
+                        <app-icon [icon]="icons.pencil" class="h-5 w-5"
+                            (click)="openApiaryForm(apiary); $event.stopPropagation()" />
+                        }
+                        @else{
+                        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+                            role="dialog" aria-modal="true" aria-labelledby="apiary-modal-title"
+                            (click)="closeApiaryForm()" (keydown.escape)="closeApiaryForm()">
+                            <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+                                (click)="$event.stopPropagation()">
+                                <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
+                                    <h3 id="apiary-modal-title" class="m-0 text-lg font-semibold text-gray-900">
+                                        Página de edição de apiário
+                                    </h3>
+                                    <button type="button" (click)="closeApiaryForm()" [disabled]="apiarySubmitting"
+                                        aria-label="Fechar janela"
+                                        class="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50">
+                                        ✕
+                                    </button>
+                                </div>
+                                <form class="flex w-full flex-col gap-3" (ngSubmit)="patchApiaries()">
+                                    <label for="apiaryName" class="text-sm font-medium text-gray-700">Nome do
+                                        Apiario</label>
+                                    <input id="apiaryName" name="apiaryName" type="text" [(ngModel)]="apiaryForm.name"
+                                        class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                        autocomplete="name">
+                                    <label for="apiaryLat" class="text-sm font-medium text-gray-700">Latitude do
+                                        Apiario</label>
+                                    <input id="apiaryLat" name="apiaryLat" type="number" step="any" min="-90" max="90"
+                                        [(ngModel)]="apiaryForm.latitude"
+                                        class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                        autocomplete="name">
+                                    <label for="apiaryLon" class="text-sm font-medium text-gray-700">Longitude do
+                                        Apiario</label>
+                                    <input id="apiaryLon" name="apiaryLon" type="number" step="any" min="-180" max="180"
+                                        [(ngModel)]="apiaryForm.longitude"
+                                        class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
+                                        autocomplete="name">
+                                    @if (apiaryError) {
+                                    <p class="m-0 text-sm text-red-600" role="alert">{{ apiaryError }}</p>
+                                    }
+                                    <button type="submit" [disabled]="apiarySubmitting"
+                                        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+                                        {{ apiarySubmitting ? 'A guardar...' : 'Guardar alterações' }}
+                                    </button>
+                                </form>
+                            </div>
+
+                        </div>
+                        }
                         <app-icon [icon]="icons.chevronRight"
                             class="h-5 w-5 text-slate-500 transition-transform duration-200"
                             [style.transform]="apiary.expanded ? 'rotate(-90deg)' : 'rotate(0deg)'">
@@ -71,7 +121,231 @@
                                     <p class="text-xs text-slate-500">Bateria: {{ hive.batteryPercentage ?? '—' }}{{
                                         hive.batteryPercentage === null ? '' : '%' }}</p>
                                 </div>
-                                <app-icon [icon]="icons.pencil" class="h-5 w-5" />
+                                @if (selectedHive?.id === hive.id && hiveFormOpen) {
+                                <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+                                    role="dialog" aria-modal="true" aria-labelledby="hive-modal-title">
+                                    <div
+                                        class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                                        <header
+                                            class="sticky top-0 z-10 flex items-start justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+                                            <div class="min-w-0">
+                                                <p
+                                                    class="m-0 text-xs font-semibold uppercase tracking-wider text-amber-700">
+                                                    Detalhes da colmeia
+                                                </p>
+                                                <h3 id="hive-modal-title"
+                                                    class="mb-0 mt-1 truncate text-xl font-bold text-slate-900">
+                                                    {{ hiveData?.name ?? hive.name }}
+                                                </h3>
+                                            </div>
+                                            <button type="button" aria-label="Fechar janela" (click)="hiveFormClose()"
+                                                class="ml-4 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900">
+                                                <span aria-hidden="true">✕</span>
+                                            </button>
+                                        </header>
+
+                                        <div class="flex flex-col gap-2 p-5">
+                                            <nav class="flex justify-between px-2" aria-label="Secções da colmeia">
+                                                <button type="button"
+                                                    (click)="activeHiveSection = 'telemetry'"
+                                                    [attr.aria-current]="activeHiveSection === 'telemetry' ? 'page' : null"
+                                                    [class.border-amber-400]="activeHiveSection === 'telemetry'"
+                                                    [class.border-gray-400]="activeHiveSection !== 'telemetry'"
+                                                    [class.text-amber-700]="activeHiveSection === 'telemetry'"
+                                                    class="border-b px-1 py-1 text-gray-600">
+                                                    Telemetria
+                                                </button>
+                                                <button type="button"
+                                                    (click)="activeHiveSection = 'events'"
+                                                    [attr.aria-current]="activeHiveSection === 'events' ? 'page' : null"
+                                                    [class.border-amber-400]="activeHiveSection === 'events'"
+                                                    [class.border-gray-400]="activeHiveSection !== 'events'"
+                                                    [class.text-amber-700]="activeHiveSection === 'events'"
+                                                    class="border-b px-2 py-1 text-gray-600">
+                                                    Eventos(0)
+                                                </button>
+                                                <button type="button"
+                                                    (click)="activeHiveSection = 'observations'"
+                                                    [attr.aria-current]="activeHiveSection === 'observations' ? 'page' : null"
+                                                    [class.border-amber-400]="activeHiveSection === 'observations'"
+                                                    [class.border-gray-400]="activeHiveSection !== 'observations'"
+                                                    [class.text-amber-700]="activeHiveSection === 'observations'"
+                                                    class="border-b px-1 py-1 text-gray-600">
+                                                    Observações
+                                                </button>
+                                            </nav>
+
+                                            @if (activeHiveSection === 'telemetry') {
+                                            <section
+                                                class="space-y-1 rounded-2xl border border-gray-400 bg-gray-100 px-3 py-1.5">
+                                                <div class="flex items-center justify-between">
+                                                    <span>Estado Atual :</span>
+                                                    @if (hive.currentStatus === '0') {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">SEM
+                                                        SINAL</span>
+                                                    }
+                                                    @else if (hiveData?.currentStatus === '1') {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">CALMA</span>
+                                                    }
+                                                    @else if (hiveData?.currentStatus === '2') {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">ATIVA</span>
+                                                    }
+                                                    @else if (hiveData?.currentStatus === '3') {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">SEM
+                                                        RAINHA</span>
+                                                    }
+                                                    @else if (hiveData?.currentStatus === '4') {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">ALARME</span>
+                                                    }
+                                                    @else {
+                                                    <span
+                                                        class="rounded-full border border-gray-400 px-4 font-semibold">SEM-SINAL</span>
+                                                    }
+                                                </div>
+                                                <div class="flex items-center justify-between">
+                                                    <span>Bateria:</span>
+                                                    <span class="flex items-center gap-2">
+                                                        {{ hiveData?.batteryPercentage }}%
+                                                    </span>
+                                                </div>
+                                            </section>
+
+                                            <section aria-labelledby="hive-readings-title">
+                                                <div class="mb-3">
+                                                    <h4 id="hive-readings-title"
+                                                        class="m-0 text-base font-semibold text-slate-900">
+                                                        Últimas leituras
+                                                    </h4>
+                                                    <p class="m-0 mt-1 text-sm text-slate-500">
+                                                        Indicadores registados pela colmeia
+                                                    </p>
+                                                </div>
+                                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <article
+                                                        class="flex min-h-28 flex-col justify-between rounded-xl bg-rose-100 p-4">
+                                                        <h5 class="m-0 text-sm font-medium text-slate-700">Temperatura
+                                                        </h5>
+                                                        <p
+                                                            class="m-0 mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+                                                            {{ hiveData?.temperature ?? '—' }}<span
+                                                                class="ml-1 text-base font-semibold">°C</span>
+                                                        </p>
+                                                    </article>
+                                                    <article
+                                                        class="flex min-h-28 flex-col justify-between rounded-xl bg-emerald-100 p-4">
+                                                        <h5 class="m-0 text-sm font-medium text-slate-700">Humidade</h5>
+                                                        <p
+                                                            class="m-0 mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+                                                            {{ hiveData?.humidityPercent ?? '—' }}<span
+                                                                class="ml-1 text-base font-semibold">%</span>
+                                                        </p>
+                                                    </article>
+                                                    <article
+                                                        class="flex min-h-28 flex-col justify-between rounded-xl bg-indigo-100 p-4">
+                                                        <h5 class="m-0 text-sm font-medium text-slate-700">Áudio</h5>
+                                                        <div class="mt-4 tabular-nums text-slate-900">
+                                                            <p class="m-0 text-2xl font-bold tracking-tight">
+                                                                {{ hiveData?.audioLevelDb ?? '—' }}<span
+                                                                    class="ml-1 text-sm font-semibold">dBFS</span>
+                                                            </p>
+                                                            <p class="m-0 mt-1 text-sm font-medium">
+                                                                Frequência: {{ hiveData?.audioFreqHz ?? '—' }} Hz
+                                                            </p>
+                                                        </div>
+                                                    </article>
+                                                    <article
+                                                        class="flex min-h-28 flex-col justify-between rounded-xl bg-amber-100 p-4">
+                                                        <h5 class="m-0 text-sm font-medium text-slate-700">Passagens por
+                                                            hora</h5>
+                                                        <p
+                                                            class="m-0 mt-4 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+                                                            {{ hiveData?.dailyBeeBalance ?? '—' }}<span
+                                                                class="ml-1 text-sm font-semibold">abelhas</span>
+                                                        </p>
+                                                    </article>
+                                                </div>
+                                            </section>
+
+                                            <section aria-labelledby="hive-history-title"
+                                                class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                                                <h4 id="hive-history-title"
+                                                    class="m-0 text-sm font-semibold text-slate-800">
+                                                    Histórico
+                                                </h4>
+                                                <p class="m-0 mt-2 text-sm text-slate-500">
+                                                    - Falta adicionar - 
+                                                </p>
+                                            </section>
+
+                                            <section aria-labelledby="hive-gateway-title"
+                                                class="rounded-xl border border-slate-200 p-4">
+                                                <h4 id="hive-gateway-title"
+                                                    class="m-0 text-sm font-semibold text-slate-900">
+                                                    Dados do gateway {{apiary?.name}}
+                                                </h4>
+                                                <dl class="mb-0 mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                                                    <div class="min-w-0">
+                                                        <dt class="text-xs font-medium text-slate-500">DevEUI</dt>
+                                                        <dd class="m-0 mt-1 break-all text-sm text-slate-800">
+                                                            {{ hiveData?.devEui ?? '—' }}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt class="text-xs font-medium text-slate-500">Bateria</dt>
+                                                        <dd class="m-0 mt-1 text-sm text-slate-800">
+                                                            {{ hiveData?.gatewayBatteryPct ?? '—' }}{{
+                                                            hiveData?.gatewayBatteryPct == null ? '' : '%' }}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt class="text-xs font-medium text-slate-500">Sinal RSSI</dt>
+                                                        <dd class="m-0 mt-1 text-sm text-slate-800">
+                                                            {{ hiveData?.rssi ?? '—' }}{{ hiveData?.rssi == null ? '' :
+                                                            ' dBm' }}
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt class="text-xs font-medium text-slate-500">SNR</dt>
+                                                        <dd class="m-0 mt-1 text-sm text-slate-800">
+                                                            {{ hiveData?.snr ?? '—' }}{{ hiveData?.snr == null ? '' : '
+                                                            dB' }}
+                                                        </dd>
+                                                    </div>
+                                                </dl>
+                                            </section>
+                                            } @else if (activeHiveSection === 'events') {
+                                            <section
+                                                class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                                                <h4 class="m-0 text-sm font-semibold text-slate-800">Eventos</h4>
+                                                <p class="m-0 mt-2 text-sm text-slate-500">
+                                                    Ainda não existem eventos para esta colmeia.
+                                                </p>
+                                            </section>
+                                            } @else {
+                                            <section
+                                                class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+                                                <h4 class="m-0 text-sm font-semibold text-slate-800">Observações</h4>
+                                                <p class="m-0 mt-2 text-sm text-slate-500">
+                                                    Ainda não existem observações para esta colmeia.
+                                                </p>
+                                            </section>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                }
+                                @else {
+                                <button type="button" (click)="getHiveData(hive)"
+                                    [attr.aria-label]="'Ver detalhes de ' + hive.name"
+                                    class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-amber-100 hover:text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <app-icon [icon]="icons.pencil" class="h-5 w-5" />
+                                </button>
+                                }
                             </article>
                         </ng-container>
                         <ng-template #noHives>
