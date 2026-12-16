@@ -5,6 +5,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
 import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services/apiary.service';
+import { EventService, EventsViewModel } from '../../../services/event.service';
+import { InspectionService, InspectionsViewModel } from '../../../services/inspections.service';
 
 @Component({
   selector: 'app-apiary',
@@ -14,6 +16,8 @@ import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services
 })
 export class ApiaryComponent implements OnInit {
   private readonly apiaryService = inject(ApiaryService);
+  private readonly eventService = inject(EventService);
+  private readonly inspectionsService = inject(InspectionService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly icons = icons;
@@ -61,6 +65,10 @@ export class ApiaryComponent implements OnInit {
 
   trackHive(_index: number, hive: HiveViewModel): number {
     return hive.id;
+  }
+
+  trackEvent(_index: number, event: EventsViewModel): number {
+    return event.eventId;
   }
 
   toggleApiary(apiary: ApiaryViewModel): void {
@@ -142,7 +150,13 @@ export class ApiaryComponent implements OnInit {
   hiveFormOpen = false;
   selectedHive: HiveViewModel | null = null;
   hiveData: HiveViewModel | null = null;
-  activeHiveSection: 'telemetry' | 'events' | 'observations' = 'telemetry';
+  EventData: EventsViewModel[] = [];
+  eventLoading = false;
+  eventError: string | null = null;
+  InspectionData: InspectionsViewModel[] = [];
+  inspectionLoading = false;
+  inspectionError: string | null = null;
+  activeHiveSection: 'telemetry' | 'events' | 'inspections' | 'observations' = 'telemetry';
 
   getHiveData(hive: HiveViewModel): void {
     this.selectedHive = hive;
@@ -199,5 +213,75 @@ export class ApiaryComponent implements OnInit {
     this.selectedHive = null;
     this.hiveData = null;
     this.hiveLoading = false;
+    this.EventData = [];
+    this.eventLoading = false;
+    this.eventError = null;
+    this.InspectionData = [];
+    this.inspectionLoading = false;
+    this.inspectionError = null;
+  }
+
+  getEventData(hive: HiveViewModel): void {
+    this.selectedHive = hive;
+    this.EventData = [];
+    this.eventLoading = true;
+    this.eventError = null;
+    this.activeHiveSection = 'events';
+
+    this.eventService
+      .getEventData(hive.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (this.selectedHive?.id !== hive.id) {
+            return;
+          }
+
+          this.EventData = data;
+          this.eventLoading = false;
+        },
+        error: (err: unknown) => {
+          if (this.selectedHive?.id !== hive.id) {
+            return;
+          }
+
+          this.EventData = [];
+          this.eventError =
+            err instanceof Error ? err.message : 'Erro ao carregar eventos da colmeia.';
+          this.eventLoading = false;
+        }
+      });
+  }
+
+  getInspectData(hive: HiveViewModel): void {
+    this.selectedHive = hive;
+    this.InspectionData = [];
+    this.inspectionLoading = true;
+    this.inspectionError = null;
+    this.activeHiveSection = 'inspections';
+
+    this.inspectionsService
+      .getInspectionData(hive.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (this.selectedHive?.id !== hive.id) {
+            return;
+          }
+
+          this.InspectionData = data;
+          this.inspectionLoading = false;
+        },
+        error: (err: unknown) => {
+          if (this.selectedHive?.id !== hive.id) {
+            return;
+          }
+
+          this.InspectionData = [];
+          this.inspectionError =
+            err instanceof Error ? err.message : 'Erro ao carregar inspeções da colmeia.';
+          this.inspectionLoading = false;
+        }
+      });
   }
 }
