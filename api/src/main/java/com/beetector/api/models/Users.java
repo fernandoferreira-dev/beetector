@@ -25,6 +25,7 @@ public class Users implements UserDetails {
     private String userPassword;
     private String userName;
     private Date userCreatedAt;
+    private String billingEmail;
     @Enumerated(EnumType.STRING)
     private UserRole userRole;
 
