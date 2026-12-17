@@ -1,17 +1,16 @@
 create database if not exists beetector character set utf8mb4 collate utf8mb4_unicode_ci;
 use beetector;
 
-
 create table users (
     user_id int auto_increment primary key,
     user_email varchar(255) not null unique,
     user_password varchar(255) not null,
     user_name varchar(255),
+    user_created_at timestamp not null default current_timestamp,
     user_role varchar(20) not null default 'user',
     billing_email varchar(255) null,               -- vazio = usa user_email
     billing_name varchar(255) null,
-    billing_nif varchar(20) null,
-    user_created_at timestamp not null default current_timestamp
+    billing_nif varchar(20) null
 );
 
 create table addresses (
@@ -20,7 +19,6 @@ create table addresses (
     address_label varchar(50) null,                -- ex.: 'Casa', 'Apiario'
     recipient_name varchar(255) not null,
     address_line1 varchar(255) not null,
-    address_line2 varchar(255) null,
     postal_code varchar(20) not null,
     city varchar(100) not null,
     country char(2) not null default 'PT',
@@ -70,7 +68,6 @@ create table gateways (
     foreign key (user_id) references users(user_id) on delete set null
 );
 
-
 create table hives (
     hive_id int auto_increment primary key,
     hive_claim_code varchar(50) not null unique,   -- xxx-xxxx-xxxx
@@ -80,11 +77,10 @@ create table hives (
     gateway_id int null,                           -- preenchido no 1.o uplink do S3 que a ve
     hive_name varchar(100),
     hive_serial varchar(50) null unique,
-    hive_product enum('kit', 'sensor') not null default 'kit',   -- kit = S3 + C6 ; sensor = so o C6
     c6_id char(6) null unique,                     -- ultimos 3 bytes do MAC BLE do C6, ex. '8ed50a'
     hive_lat decimal(9,6) null,                    -- localizacao dada no claim
     hive_lon decimal(9,6) null,
-    battery_pct tinyint unsigned null,             -- ultima bateria do C6
+    battery_percentage tinyint unsigned null,      -- ultima bateria do C6
     hive_activated_at timestamp null,
     favorite boolean not null default false,
     foreign key (payment_id) references payments(payment_id) on delete cascade,
@@ -92,7 +88,6 @@ create table hives (
     foreign key (apiary_id) references apiaries(apiary_id) on delete set null,
     foreign key (gateway_id) references gateways(gateway_id) on delete set null
 );
-
 
 create table uplinks (
     uplink_id bigint auto_increment primary key,
@@ -113,10 +108,9 @@ create table readings (
     uplink_id bigint not null,
     hive_id int not null,
     received_at datetime(3) not null,
-    temperature_c decimal(4,1),
+    temperature decimal(4,1),                      -- em graus Celsius
     humidity_pct decimal(4,1),
     bee_count smallint unsigned,                   -- contador acumulado (volta a 0 aos 65535 ou ao reiniciar o C6)
-    bee_delta smallint unsigned null,              -- passagens desde a leitura anterior (calculado no backend)
     audio_level_db decimal(5,1),                   -- pico de som (dBFS) desde o uplink anterior
     audio_freq_hz smallint unsigned,
     state_code tinyint unsigned null,              -- 0 SEM_SINAL, 1 CALMA, 2 ATIVA, 3 SEM_RAINHA, 4 ALARME
@@ -151,7 +145,6 @@ create table events (
     index idx_hive_event (hive_id, started_at)
 );
 
-
 create or replace view hive_overview as
 select h.hive_id,
        h.user_id,
@@ -160,9 +153,9 @@ select h.hive_id,
        h.favorite,
        h.hive_lat,
        h.hive_lon,
-       h.battery_pct,
+       h.battery_percentage,
        r.received_at       as last_reading_at,
-       r.temperature_c,
+       r.temperature,
        r.humidity_pct,
        r.audio_level_db,
        r.audio_freq_hz,
@@ -176,7 +169,9 @@ select h.hive_id,
     on r.hive_id = h.hive_id
    and r.received_at = (select max(r2.received_at) from readings r2 where r2.hive_id = h.hive_id);
 
+
 drop procedure if exists claim_hive;
+
 delimiter //
 create procedure claim_hive(
     in p_user_id int,
@@ -188,6 +183,19 @@ create procedure claim_hive(
 begin
     declare v_rows int default 0;
     declare v_apiary int default null;
+    declare v_code varchar(50);
+
+    declare exit handler for sqlexception
+    begin
+        rollback;
+        resignal;
+    end;
+
+    set v_code = trim(p_claim_code);
+
+    if p_user_id is null or v_code is null or v_code = '' then
+        signal sqlstate '45000' set message_text = 'Dados de ativacao invalidos';
+    end if;
 
     if p_lat is null or p_lon is null
        or p_lat not between -90 and 90
@@ -195,30 +203,40 @@ begin
         signal sqlstate '45000' set message_text = 'Localizacao invalida';
     end if;
 
-    -- so aceita um apiario que pertenca a este utilizador
-    select apiary_id into v_apiary
-      from apiaries
-     where apiary_id = p_apiary_id and user_id = p_user_id;
+    -- se for indicado um apiario, tem de ser deste utilizador
+    if p_apiary_id is not null then
+        select apiary_id into v_apiary
+          from apiaries
+         where apiary_id = p_apiary_id and user_id = p_user_id;
 
-    update hives
-       set user_id = p_user_id,
-           apiary_id = v_apiary,
-           hive_lat = p_lat,
-           hive_lon = p_lon,
-           hive_activated_at = now()
-     where hive_claim_code = trim(p_claim_code)
-       and user_id is null;          -- impede reutilizar um claim code ja ativado
-
-    set v_rows = row_count();
-
-    if v_rows = 1 then
-        update gateways g
-          join hives h on h.gateway_id = g.gateway_id
-           set g.user_id = p_user_id
-         where h.hive_claim_code = trim(p_claim_code)
-           and g.user_id is null;
+        if v_apiary is null then
+            signal sqlstate '45000' set message_text = 'Apiario invalido ou sem permissao';
+        end if;
     end if;
 
-    select v_rows as claimed;        -- 1 = ativada, 0 = codigo invalido ou ja usado
+    start transaction;
+
+        update hives
+           set user_id = p_user_id,
+               apiary_id = v_apiary,
+               hive_lat = p_lat,
+               hive_lon = p_lon,
+               hive_activated_at = now()
+         where hive_claim_code = v_code
+           and user_id is null;          -- impede reutilizar um claim code ja ativado
+
+        set v_rows = row_count();
+
+        if v_rows = 1 then
+            update gateways g
+              join hives h on h.gateway_id = g.gateway_id
+               set g.user_id = p_user_id
+             where h.hive_claim_code = v_code
+               and g.user_id is null;
+        end if;
+
+    commit;
+
+    select v_rows as claimed;            -- 1 = ativada, 0 = codigo invalido ou ja usado
 end//
 delimiter ;

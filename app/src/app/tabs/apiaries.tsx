@@ -2,13 +2,13 @@
 // os filtros (Todos / Alarme / Calma / Ativa) e o botão "Novo Apiário" são placeholder do figma: so mudam estado local / ainda nao fazem nada.
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
+    ActivityIndicator,
+    FlatList,
+    Pressable,
+    ScrollView,
+    Text,
+    TextInput,
+    View,
 } from "react-native";
 import HiveIcon from "@iconify-icons/mdi/beehive-outline";
 import MagnifyIcon from "@iconify-icons/mdi/magnify";
@@ -57,9 +57,9 @@ type ApiaryWithReadings = Omit<Apiary, "hives"> & {
 };
 
 function isHive(value: unknown): value is Hive {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
 
   return (
     "hiveId" in value &&
@@ -79,8 +79,27 @@ function isHive(value: unknown): value is Hive {
   );
 }
 
+function isLatestReading(value: unknown): value is LatestReading {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+
+    return "receivedAt" in value
+        && typeof value.receivedAt === "string"
+        && "beeBalance" in value
+        && typeof value.beeBalance === "number"
+        && "temperature" in value
+        && (typeof value.temperature === "number" || value.temperature === null)
+        && "humidityPct" in value
+        && (typeof value.humidityPct === "number" || value.humidityPct === null)
+        && "stateCode" in value
+        && (typeof value.stateCode === "number" || value.stateCode === null)
+        && "batteryPct" in value
+        && (typeof value.batteryPct === "number" || value.batteryPct === null);
+}
+
 function isHiveList(value: unknown): value is Hive[] {
-  return Array.isArray(value) && value.every(isHive);
+    return Array.isArray(value) && value.every(isHive);
 }
 
 function isApiary(value: unknown): value is Apiary {
@@ -502,15 +521,15 @@ export default function ApiariesScreen() {
     }
   }
 
-  useEffect(() => {
-    let active = true;
+    useEffect(() => {
+        let active = true;
 
-    async function loadHives() {
-      if (userId === null || accessToken === null) {
-        setError("Inicia sessão para consultar as tuas colmeias.");
-        setLoading(false);
-        return;
-      }
+        async function loadHives() {
+            if (userId === null || accessToken === null) {
+                setError("Inicia sessão para consultar as tuas colmeias.");
+                setLoading(false);
+                return;
+            }
 
       const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
         /\/+$/,
@@ -522,8 +541,8 @@ export default function ApiariesScreen() {
         return;
       }
 
-      setLoading(true);
-      setError(null);
+            setLoading(true);
+            setError(null);
 
       try {
         const response = await fetch(`${apiUrl}/api/users/${userId}/apiaries`, {
@@ -591,12 +610,12 @@ export default function ApiariesScreen() {
       }
     }
 
-    void loadHives();
+        void loadHives();
 
-    return () => {
-      active = false;
-    };
-  }, [accessToken, reloadCount, userId]);
+        return () => {
+            active = false;
+        };
+    }, [accessToken, reloadCount, userId]);
 
   const visibleApiaries = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -666,19 +685,19 @@ export default function ApiariesScreen() {
         ))}
       </ScrollView>
 
-      {error ? (
-        <View className="mx-4 mb-3 rounded-xl bg-white p-4">
-          <Text className="text-sm text-[#B42318]">{error}</Text>
-          {userId !== null ? (
-            <Pressable
-              onPress={() => setReloadCount((count) => count + 1)}
-              className="mt-3 self-start rounded-lg bg-[#F59E0B] px-4 py-2"
-            >
-              <Text className="font-semibold text-white">Tentar novamente</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+            {error ? (
+                <View className="mx-4 mb-3 rounded-xl bg-white p-4">
+                    <Text className="text-sm text-[#B42318]">{error}</Text>
+                    {userId !== null ? (
+                        <Pressable
+                            onPress={() => setReloadCount((count) => count + 1)}
+                            className="mt-3 self-start rounded-lg bg-[#F59E0B] px-4 py-2"
+                        >
+                            <Text className="font-semibold text-white">Tentar novamente</Text>
+                        </Pressable>
+                    ) : null}
+                </View>
+            ) : null}
 
       {loading ? (
         <ActivityIndicator className="mt-8" color="#F59E0B" />
