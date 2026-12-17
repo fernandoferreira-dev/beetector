@@ -1,6 +1,12 @@
 import map from '@iconify-icons/at-icons/map';
 import user from '@iconify-icons/basil/user-solid';
 import home from '@iconify-icons/bxs/home';
+import chargeBattery from '@iconify-icons/flat-color-icons/charge-battery';
+import emptyBattery from '@iconify-icons/flat-color-icons/empty-battery';
+import fullBattery from '@iconify-icons/flat-color-icons/full-battery';
+import highBattery from '@iconify-icons/flat-color-icons/high-battery';
+import lowBattery from '@iconify-icons/flat-color-icons/low-battery';
+import middleBattery from '@iconify-icons/flat-color-icons/middle-battery';
 import check from '@iconify-icons/mdi/check';
 import chevronRight from '@iconify-icons/mdi/chevron-right';
 import download from '@iconify-icons/mdi/download-outline';
@@ -16,16 +22,22 @@ import hive from '@iconify-icons/simple-icons/hive';
 
 export const icons = {
   bee,
+  chargeBattery,
   check,
   chevronRight,
   download,
   emailEdit,
+  emptyBattery,
   eye,
   eyeOff,
+  fullBattery,
+  highBattery,
   hive,
   home,
   lock,
+  lowBattery,
   map,
+  middleBattery,
   packageVariant,
   pencil,
   shieldAccount,

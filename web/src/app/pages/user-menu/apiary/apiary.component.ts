@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { IconifyIcon } from '@iconify/types';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
 import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services/apiary.service';
@@ -65,6 +66,34 @@ export class ApiaryComponent implements OnInit {
 
   trackHive(_index: number, hive: HiveViewModel): number {
     return hive.id;
+  }
+
+  getBatteryIcon(percentage: number | null): IconifyIcon {
+    if (percentage === null) {
+      return icons.chargeBattery;
+    }
+
+    if (percentage >= 80 && percentage <= 100) {
+      return icons.fullBattery;
+    }
+
+    if (percentage >= 45 && percentage <= 79) {
+      return icons.highBattery;
+    }
+
+    if (percentage >= 15 && percentage <= 44) {
+      return icons.middleBattery;
+    }
+
+    if (percentage >= 1 && percentage <= 14) {
+      return icons.lowBattery;
+    }
+
+    if (percentage === 0) {
+      return icons.emptyBattery;
+    }
+
+    return icons.chargeBattery;
   }
 
   trackEvent(_index: number, event: EventsViewModel): number {
@@ -150,12 +179,26 @@ export class ApiaryComponent implements OnInit {
   hiveFormOpen = false;
   selectedHive: HiveViewModel | null = null;
   hiveData: HiveViewModel | null = null;
-  EventData: EventsViewModel[] = [];
   eventLoading = false;
   eventError: string | null = null;
   InspectionData: InspectionsViewModel[] = [];
+  EventsData: EventsViewModel[] = [];
   inspectionLoading = false;
   inspectionError: string | null = null;
+  inspectionSubmitting = false;
+  inspectionFormOpen = false;
+  inspectionFormError: string | null = null;
+  inspectionForm: {
+    inspectedAt: string;
+    hasQueen: boolean | null;
+    invasionObserved: boolean | null;
+    note: string;
+  } = {
+    inspectedAt: '',
+    hasQueen: null,
+    invasionObserved: null,
+    note: ''
+  };
   activeHiveSection: 'telemetry' | 'events' | 'inspections' | 'observations' = 'telemetry';
 
   getHiveData(hive: HiveViewModel): void {
@@ -164,7 +207,7 @@ export class ApiaryComponent implements OnInit {
     this.hiveFormOpen = true;
     this.hiveLoading = true;
     this.hiveError = null;
-    this.activeHiveSection = 'telemetry'
+    this.activeHiveSection = 'telemetry';
     this.apiaryService
       .getHiveData(
         hive.id,
@@ -201,29 +244,32 @@ export class ApiaryComponent implements OnInit {
             err instanceof Error ? err.message : 'Erro ao carregar dados da colmeia.';
           this.hiveLoading = false;
         }
-      })
+      });
   }
 
-  OpenHiveform() {
+  OpenHiveform(): void {
     this.hiveFormOpen = true;
   }
 
-  hiveFormClose() {
+  hiveFormClose(): void {
     this.hiveFormOpen = false;
     this.selectedHive = null;
     this.hiveData = null;
     this.hiveLoading = false;
-    this.EventData = [];
+    this.EventsData = [];
     this.eventLoading = false;
     this.eventError = null;
     this.InspectionData = [];
     this.inspectionLoading = false;
     this.inspectionError = null;
+    this.inspectionFormOpen = false;
+    this.inspectionSubmitting = false;
+    this.inspectionFormError = null;
   }
 
   getEventData(hive: HiveViewModel): void {
     this.selectedHive = hive;
-    this.EventData = [];
+    this.EventsData = [];
     this.eventLoading = true;
     this.eventError = null;
     this.activeHiveSection = 'events';
@@ -237,7 +283,7 @@ export class ApiaryComponent implements OnInit {
             return;
           }
 
-          this.EventData = data;
+          this.EventsData = data;
           this.eventLoading = false;
         },
         error: (err: unknown) => {
@@ -245,7 +291,7 @@ export class ApiaryComponent implements OnInit {
             return;
           }
 
-          this.EventData = [];
+          this.EventsData = [];
           this.eventError =
             err instanceof Error ? err.message : 'Erro ao carregar eventos da colmeia.';
           this.eventLoading = false;
@@ -283,5 +329,93 @@ export class ApiaryComponent implements OnInit {
           this.inspectionLoading = false;
         }
       });
+  }
+
+  getEventStateLabel(stateCode: number | null): string {
+    switch (stateCode) {
+      case 0:
+        return 'Sem sinal';
+      case 1:
+        return 'Calma';
+      case 2:
+        return 'Ativa';
+      case 3:
+        return 'Sem rainha';
+      case 4:
+        return 'Alarme';
+      default:
+        return 'Sem informação';
+    }
+  }
+
+  openInspectionForm(): void {
+    this.inspectionForm = {
+      inspectedAt: this.getCurrentLocalDateTime(),
+      hasQueen: null,
+      invasionObserved: null,
+      note: ''
+    };
+    this.inspectionFormError = null;
+    this.inspectionFormOpen = true;
+  }
+
+  closeInspectionForm(): void {
+    if (this.inspectionSubmitting) {
+      return;
+    }
+
+    this.inspectionFormOpen = false;
+    this.inspectionFormError = null;
+  }
+
+  addInspection(): void {
+    const hive = this.selectedHive;
+    if (this.inspectionSubmitting || !hive) {
+      return;
+    }
+
+    this.inspectionFormError = null;
+    if (!this.inspectionForm.inspectedAt) {
+      this.inspectionFormError = 'Indique a data e hora da inspeção.';
+      return;
+    }
+
+    if (this.inspectionForm.hasQueen === null || this.inspectionForm.invasionObserved === null) {
+      this.inspectionFormError = 'Responda às duas perguntas da inspeção.';
+      return;
+    }
+
+    this.inspectionSubmitting = true;
+    this.inspectionsService
+      .postInspection(
+        {
+          inspectedAt: this.inspectionForm.inspectedAt,
+          hasQueen: this.inspectionForm.hasQueen,
+          invasionObserved: this.inspectionForm.invasionObserved,
+          note: this.inspectionForm.note.trim() || null
+        },
+        hive.id
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (inspection) => {
+          if (this.selectedHive?.id === hive.id) {
+            this.InspectionData = [inspection, ...this.InspectionData];
+            this.inspectionFormOpen = false;
+          }
+          this.inspectionSubmitting = false;
+        },
+        error: (err: unknown) => {
+          this.inspectionFormError =
+            err instanceof Error ? err.message : 'Não foi possível registar a inspeção.';
+          this.inspectionSubmitting = false;
+        }
+      });
+  }
+
+  private getCurrentLocalDateTime(): string {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
   }
 }
