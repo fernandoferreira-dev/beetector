@@ -17,6 +17,12 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
                 .body("User not found with id: " + exception.getMessage());
     }
 
+    @ExceptionHandler(ApiaryNotFoundException.class)
+    private ResponseEntity<String> apiaryNotFoundHandler(ApiaryNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Apiary not found with id: " + exception.getMessage());
+    }
+
     /** Maps duplicate email addresses to HTTP 409. */
     @ExceptionHandler(EmailAlreadyExistsException.class)
     private ResponseEntity<String> emailAlreadyExistsHandler(EmailAlreadyExistsException exception) {
