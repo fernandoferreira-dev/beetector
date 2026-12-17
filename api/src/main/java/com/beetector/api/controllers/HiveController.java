@@ -8,7 +8,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import com.beetector.api.dtos.request.SetHiveFavoriteRequest;
+import com.beetector.api.dtos.response.HiveResponse;
+import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController

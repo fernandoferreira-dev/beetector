@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Provides user-scoped hive queries. */
 @Service
@@ -51,6 +53,20 @@ public class HiveService {
         return hiveRepository.findByUserIdAndFavoriteTrueOrderByHiveIdAsc(userId, pageable);
     }
 
+    /**
+     * Sets whether a hive owned by the user is a favourite.
+     * @throws ResponseStatusException if the hive is not owned by the user
+     */
+    public HiveResponse setHiveFavorite(int userId, int hiveId, boolean favorite) {
+        //procurar a colmeia
+        Hives hive = hiveRepository.findByHiveIdAndUserId(hiveId, userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada"));
+        //mudar a flag do facvorite
+        hive.setFavorite(favorite);
+        //retornar a resposta
+        return HiveResponse.fromEntity(hiveRepository.save(hive));
+    }
+    
     /**
      * Sets whether a hive owned by the user is a favourite.
      * @throws ResponseStatusException if the hive is not owned by the user

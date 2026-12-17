@@ -79,25 +79,6 @@ function isHive(value: unknown): value is Hive {
   );
 }
 
-function isLatestReading(value: unknown): value is LatestReading {
-    if (typeof value !== "object" || value === null) {
-        return false;
-    }
-
-    return "receivedAt" in value
-        && typeof value.receivedAt === "string"
-        && "beeBalance" in value
-        && typeof value.beeBalance === "number"
-        && "temperature" in value
-        && (typeof value.temperature === "number" || value.temperature === null)
-        && "humidityPct" in value
-        && (typeof value.humidityPct === "number" || value.humidityPct === null)
-        && "stateCode" in value
-        && (typeof value.stateCode === "number" || value.stateCode === null)
-        && "batteryPct" in value
-        && (typeof value.batteryPct === "number" || value.batteryPct === null);
-}
-
 function isHiveList(value: unknown): value is Hive[] {
     return Array.isArray(value) && value.every(isHive);
 }
