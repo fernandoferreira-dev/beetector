@@ -5,14 +5,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { IconifyIcon } from '@iconify/types';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
-import { ApiaryService, ApiaryViewModel, HiveViewModel } from '../../../services/apiary.service';
+import { HiveHistoryChartComponent } from './hive-history-chart.component';
+import { ApiaryService, ApiaryViewModel, HiveViewModel, ReadingApiDto } from '../../../services/apiary.service';
 import { EventService, EventsViewModel } from '../../../services/event.service';
 import { InspectionService, InspectionsViewModel } from '../../../services/inspections.service';
 
 @Component({
   selector: 'app-apiary',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, HiveHistoryChartComponent],
   templateUrl: './apiary.component.html'
 })
 export class ApiaryComponent implements OnInit {
@@ -194,14 +195,17 @@ export class ApiaryComponent implements OnInit {
     invasionObserved: boolean | null;
     note: string;
   } = {
-    inspectedAt: '',
-    hasQueen: null,
-    invasionObserved: null,
-    note: ''
-  };
+      inspectedAt: '',
+      hasQueen: null,
+      invasionObserved: null,
+      note: ''
+    };
   activeHiveSection: 'telemetry' | 'events' | 'inspections' | 'observations' = 'telemetry';
 
   getHiveData(hive: HiveViewModel): void {
+    this.historyData = [];
+    this.historyLoading = false;
+    this.historyError = null;
     this.selectedHive = hive;
     this.hiveData = hive;
     this.hiveFormOpen = true;
@@ -417,5 +421,46 @@ export class ApiaryComponent implements OnInit {
     const now = new Date();
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     return now.toISOString().slice(0, 16);
+  }
+
+  historyRange: '24h' | '7d' | '30d' = '24h';
+  historyRanges = [
+    { key: '24h', label: '24 h', hours: 24 },
+    { key: '7d', label: '7 dias', hours: 24 * 7 },
+    { key: '30d', label: '30 dias', hours: 24 * 30 }
+  ] as const;
+  historyLoading = false;
+  historyError: string | null = null;
+  historyData: ReadingApiDto[] = [];
+
+  loadHistory(hive: HiveViewModel): void {
+    const range = this.historyRanges.find(r => r.key === this.historyRange)!;
+    const to = new Date();
+    const from = new Date(to.getTime() - range.hours * 3_600_000);
+
+    this.historyLoading = true;
+    this.historyError = null;
+
+    this.apiaryService
+      .getHiveReadings(hive.id, from, to)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          if (this.selectedHive?.id !== hive.id) return;
+          this.historyData = data;
+          this.historyLoading = false;
+        },
+        error: (err: unknown) => {
+          if (this.selectedHive?.id !== hive.id) return;
+          this.historyData = [];
+          this.historyError =
+            err instanceof Error ? err.message : 'Erro ao carregar o histórico dos sensores.';
+          this.historyLoading = false;
+        }
+      });
+  }
+  setHistoryRange(range: '24h' | '7d' | '30d', hive: HiveViewModel): void {
+    this.historyRange = range;
+    this.loadHistory(hive);
   }
 }

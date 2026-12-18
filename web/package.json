@@ -26,6 +26,8 @@
     "@iconify-icons/roentgen": "^2.0.2",
     "@iconify-icons/simple-icons": "^2.0.12",
     "@iconify/types": "^2.0.0",
+    "echarts": "^6.1.0",
+    "ngx-echarts": "^17.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.14.3"

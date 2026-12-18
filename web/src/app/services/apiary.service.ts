@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { UserApiService } from './user-api.service';
+import { HttpParams } from '@angular/common/http';
 
 export interface HiveViewModel {
     id: number;
@@ -190,5 +191,16 @@ export class ApiaryService extends UserApiService {
             .pipe(
                 map((item) => this.toViewModel(item, [], true))
             );
+    }
+
+    getHiveReadings(hiveId: number, from?: Date, to?: Date): Observable<ReadingApiDto[]> {
+        const url = this.getUserUrl(`hives/${hiveId}/readings`);
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para visualizar os gráficos.');
+
+        let params = new HttpParams();    
+        if(from) params = params.set('from', from.toISOString());
+        if(to) params = params.set('to', to.toISOString());
+
+        return this.http.get<ReadingApiDto[]>(url, {params});
     }
 }
