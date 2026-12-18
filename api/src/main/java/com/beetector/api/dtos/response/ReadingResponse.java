@@ -9,7 +9,6 @@ import java.util.Date;
  * @param receivedAt reading receipt time
  * @param temperature measured temperature in degrees Celsius
  * @param humidityPct measured relative humidity percentage
- * @param beeCount reported passage counter
  * @param beeBalance estimated net bee balance
  * @param audioLevelDb measured audio level in dBFS
  * @param audioFreqHz reported audio frequency in hertz
@@ -21,7 +20,6 @@ public record ReadingResponse(
     Date receivedAt,
     Double temperature,
     Double humidityPct,
-    Integer beeCount,
     int beeBalance,
     Double audioLevelDb,
     Integer audioFreqHz,
@@ -34,7 +32,6 @@ public record ReadingResponse(
             readings.getReceivedAt(),
             readings.getTemperature(),
             readings.getHumidityPct(),
-            readings.getBeeCount(),
             beeBalance,
             readings.getAudioLevelDb(),
             readings.getAudioFreqHz(),
