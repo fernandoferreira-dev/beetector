@@ -3,6 +3,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ProfilePopup from "@/components/app-profilePopup";
 import { appTabs } from "@/constants/app-tabs";
+import { useState } from "react";
 
 interface AppHeaderProps {
     onProfilePress?: () => void;
@@ -28,7 +29,7 @@ export default function AppHeader({ onProfilePress }: AppHeaderProps) {
                 <Pressable
                     accessibilityLabel="Perfil"
                     accessibilityRole="button"
-                    onPress={isPopupVisible(true)}
+                    onPress={() => setIsPopupVisible(true)}
                     className="h-11 w-11 items-center justify-center rounded-full bg-white/20 active:opacity-70"
                 >
                     <Image
@@ -46,7 +47,3 @@ export default function AppHeader({ onProfilePress }: AppHeaderProps) {
 
     );
 }
-function useState(arg0: boolean): [any, any] {
-    throw new Error("Function not implemented.");
-}
-
