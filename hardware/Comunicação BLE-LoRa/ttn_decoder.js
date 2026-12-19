@@ -1,7 +1,8 @@
 var ESTADOS = ["SEM_SINAL", "CALMA", "ATIVA", "SEM_RAINHA", "ALARME"];
 var REC_NEW = 13;   // registo atual: 11 bytes de dados + 2 de bateria do C6
 var REC_OLD = 11;   // registo antigo (sem bateria)
-var HDR_NEW = 2;    // formato atual: 2 bytes de bateria do S3 no inicio
+var HDR_NEW = 2;    // formato anterior: 2 bytes de bateria do S3
+var HDR_MPU = 8;    // formato atual: 2 bytes bateria S3 + 6 bytes MPU (ax, ay, az)
 
 // Curva tipica de uma LiPo / Li-ion de 1 celula (mV -> %)
 var BAT_CURVA = [
@@ -17,6 +18,10 @@ function hex2(v) {
 
 function u16(b, o) {
   return b[o] | (b[o + 1] << 8);
+}
+
+function i16(b, o) {
+  return ((b[o] | (b[o + 1] << 8)) << 16) >> 16;
 }
 
 // 0xFFFF = sem bateria / divisor nao ligado
@@ -42,13 +47,9 @@ function estadoTexto(code) {
   return (code >= 0 && code < ESTADOS.length) ? ESTADOS[code] : "DESCONHECIDO";
 }
 
-// Os nomes dos campos de leitura seguem as colunas de `readings`;
-// `c6_id` serve para resolver `hive_id` em `hives` na camada de ingestao.
-// Todos os campos existem sempre (null quando ausentes), para o formato
-// de saida ser igual nos dois formatos de payload.
 function decodeRecord(b, o, comBateria) {
-  var t10 = ((b[o] | (b[o + 1] << 8)) << 16) >> 16;   // int16 com sinal
-  var sound = (b[o + 3] << 24) >> 24;                  // int8 com sinal
+  var t10 = i16(b, o);                         // int16 com sinal
+  var sound = (b[o + 3] << 24) >> 24;          // int8 com sinal
   var worst = b[o + 6] & 0x0F;
   var last = (b[o + 6] >> 4) & 0x0F;
 
@@ -82,41 +83,85 @@ function decodeUplink(input) {
 
   var b = input.bytes;
   var n = b.length;
+  var fPort = input.fPort || 1;
   var i;
   var warnings = [];
 
+  // Resultado do Scan de Emparelhamento
+  if (fPort === 2) {
+    if (n < 5) {
+      return { errors: ["Payload de scan invalido: " + n] };
+    }
+    var status = b[0];
+    var rssi = (b[4] << 24) >> 24;
+    var found = (status === 1);
+    return {
+      data: {
+        type: "pair_scan",
+        found: found,
+        c6_id: found ? (hex2(b[1]) + hex2(b[2]) + hex2(b[3])) : null,
+        rssi: rssi
+      }
+    };
+  }
+
+  // Uplink Normal
+  var fitsMpu = n >= HDR_MPU && (n - HDR_MPU) % REC_NEW === 0;
   var fitsNew = n >= HDR_NEW + REC_NEW && (n - HDR_NEW) % REC_NEW === 0;
   var fitsOld = n >= REC_OLD && n % REC_OLD === 0;
 
-  // O tamanho cabe nos dois formatos (ex.: 132 bytes). Assume-se o atual.
   if (fitsNew && fitsOld) {
     warnings.push("Tamanho ambiguo (" + n + " bytes): assumido formato atual (13 bytes/hive)");
   }
 
   var result;
 
-  // Formato atual: 2 bytes (bateria do S3) + N registos de 13 bytes
-  if (fitsNew) {
+  // Formato atual: 2 bytes bateria S3 + 6 bytes MPU + N registos de 13 bytes
+  if (fitsMpu) {
+    var gmvM = batMv(b, 0);
+    var hivesM = [];
+    for (i = HDR_MPU; i < n; i += REC_NEW) hivesM.push(decodeRecord(b, i, true));
+    result = {
+      data: {
+        type: "telemetry",
+        gateway_battery_mv: gmvM,          // -> uplinks.gateway_battery_mv
+        gateway_battery_pct: batPct(gmvM), // -> uplinks.gateway_battery_pct
+        mpu: {
+          ax: i16(b, 2),
+          ay: i16(b, 4),
+          az: i16(b, 6)
+        },
+        hive_count: hivesM.length,
+        hives: hivesM
+      }
+    };
+  }
+  // Formato anterior: 2 bytes bateria S3 + N registos de 13 bytes (sem MPU)
+  else if (fitsNew) {
     var gmv = batMv(b, 0);
     var hives = [];
     for (i = HDR_NEW; i < n; i += REC_NEW) hives.push(decodeRecord(b, i, true));
     result = {
       data: {
-        gateway_battery_mv: gmv,          // -> uplinks.gateway_battery_mv
-        gateway_battery_pct: batPct(gmv), // -> uplinks.gateway_battery_pct
+        type: "telemetry",
+        gateway_battery_mv: gmv,
+        gateway_battery_pct: batPct(gmv),
+        mpu: null,
         hive_count: hives.length,
         hives: hives
       }
     };
   }
-  // Formato anterior: N registos de 11 bytes, sem bateria
+  // Formato antigo: N registos de 11 bytes, sem bateria nem MPU
   else if (fitsOld) {
     var old = [];
     for (i = 0; i < n; i += REC_OLD) old.push(decodeRecord(b, i, false));
     result = {
       data: {
+        type: "telemetry",
         gateway_battery_mv: null,
         gateway_battery_pct: null,
+        mpu: null,
         hive_count: old.length,
         hives: old
       }
