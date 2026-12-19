@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ProfilePopup from "@/components/app-profilePopup";
 import { appTabs } from "@/constants/app-tabs";
 import { useState } from "react";
+import { getCurrentEmail, getCurrentUsername } from "@/services/auth-session";
 
 interface AppHeaderProps {
     onProfilePress?: () => void;
@@ -41,7 +42,9 @@ export default function AppHeader({ onProfilePress }: AppHeaderProps) {
             </View>
             <ProfilePopup
                 visible={isPopupVisible}
-                onClose={() => setIsPopupVisible(false)}   
+                onClose={() => setIsPopupVisible(false)}
+                username={getCurrentUsername() ?? "Não disponível"}
+                email={getCurrentEmail() ?? "Não disponível"}
             />
         </SafeAreaView>
 

@@ -6,12 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BeeIcon from '../../assets/images/bee.svg';
 import HiddenIcon from '../../assets/images/hidden.svg';
 import VisibleIcon from '../../assets/images/visible.svg';
-import { setCurrentAccessToken, setCurrentUserId } from '@/services/auth-session';
+import { setCurrentAccessToken, setCurrentProfile, setCurrentUserId } from '@/services/auth-session';
 
 interface LoginResponse {
     token: string;
     user: {
         userId: number;
+        userName: string;
         userEmail: string;
     };
 }
@@ -27,6 +28,8 @@ function isLoginResponse(value: unknown): value is LoginResponse {
         && user !== null
         && 'userId' in user
         && typeof user.userId === 'number'
+        && 'userName' in user
+        && typeof user.userName === 'string'
         && 'userEmail' in user
         && typeof user.userEmail === 'string';
 }
@@ -102,6 +105,7 @@ export default function LoginScreen() {
 
             setCurrentUserId(responseBody.user.userId);
             setCurrentAccessToken(responseBody.token);
+            setCurrentProfile(responseBody.user.userName, responseBody.user.userEmail);
             router.replace('/tabs');
         } catch (error) {
             setError(error instanceof Error ? error.message : 'Não foi possível entrar. Tenta novamente.');
