@@ -2,20 +2,20 @@
 // os filtros (Todos / Alarme / Calma / Ativa) e o botão "Novo Apiário" são placeholder do figma: so mudam estado local / ainda nao fazem nada.
 import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    Pressable,
-    ScrollView,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import HiveIcon from "@iconify-icons/mdi/beehive-outline";
 import MagnifyIcon from "@iconify-icons/mdi/magnify";
 import PencilIcon from "@iconify-icons/mdi/pencil";
 import PlusIcon from "@iconify-icons/mdi/plus";
 import BeeIcon from "@iconify-icons/roentgen/bee";
-
+import HiveDetailsPopup from "@/components/app-hiveDetailsPopup";
 import { AppIcon } from "@/components/utilities/AppIcon";
 import {
   getCurrentAccessToken,
@@ -57,9 +57,9 @@ type ApiaryWithReadings = Omit<Apiary, "hives"> & {
 };
 
 function isHive(value: unknown): value is Hive {
-    if (typeof value !== "object" || value === null) {
-        return false;
-    }
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
 
   return (
     "hiveId" in value &&
@@ -80,7 +80,7 @@ function isHive(value: unknown): value is Hive {
 }
 
 function isHiveList(value: unknown): value is Hive[] {
-    return Array.isArray(value) && value.every(isHive);
+  return Array.isArray(value) && value.every(isHive);
 }
 
 function isApiary(value: unknown): value is Apiary {
@@ -212,6 +212,7 @@ function HiveCard({
 }) {
   const reading = hive.latestReading;
   const batteryPercentage = reading?.batteryPct ?? hive.batteryPercentage;
+  const [isPopupVisible, setIsPopupVisible] = useState(false);
 
   return (
     <View className="mb-2 flex-row items-center rounded-lg border border-[#EBD5A8] bg-[#F4E9D6] px-2 py-2">
@@ -230,15 +231,6 @@ function HiveCard({
             </Text>
           ) : null}
         </View>
-        {hive.hiveLat !== null && hive.hiveLon !== null ? (
-          <Text className="text-sm text-gray-500">
-            GPS: {hive.hiveLat.toFixed(4)}, {hive.hiveLon.toFixed(4)}
-          </Text>
-        ) : null}
-        <Text className="text-sm text-gray-500">
-          Bateria:{" "}
-          {batteryPercentage === null ? "N/D" : `${batteryPercentage}%`}
-        </Text>
         {favoriteError ? (
           <Text className="text-xs text-[#B42318]">
             Não foi possível atualizar favorito: {favoriteError}
@@ -263,14 +255,6 @@ function HiveCard({
             <Text className="text-sm font-semibold text-gray-500">
               Estado (código): {reading.stateCode ?? "N/D"}
             </Text>
-            <Text className="text-sm text-gray-500">
-              Temperatura:{" "}
-              {reading.temperature === null
-                ? "N/D"
-                : `${reading.temperature} °C`}
-              {" · "}Humidade:{" "}
-              {reading.humidityPct === null ? "N/D" : `${reading.humidityPct}%`}
-            </Text>
             <Text className="text-[11px] text-gray-500">
               Variação estimada hoje:{" "}
               {/* se o valor for positivo aparece um + a frente do numero do beeBalance e vice versa */}
@@ -287,7 +271,15 @@ function HiveCard({
         )}
       </View>
 
-      <Text className="ml-2 text-xl text-gray-500">&gt;</Text>
+      <Pressable
+        onPress={() => setIsPopupVisible(true)}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver detalhes da colmeia ${hive.hiveName?.trim() || hive.hiveId}`}
+        className="ml-2"
+      >
+        <Text className="text-xl text-gray-500">&gt;</Text>
+      </Pressable>
       <Pressable
         onPress={() => onToggleFavorite(hive.hiveId, !hive.favorite)}
         disabled={favoriteUpdating}
@@ -317,6 +309,36 @@ function HiveCard({
           </>
         )}
       </Pressable>
+      <HiveDetailsPopup
+        visible={isPopupVisible}
+        onClose={() => setIsPopupVisible(false)}
+        name={hive.hiveName?.trim() || `Colmeia #${hive.hiveId}`}
+        status={
+          reading?.stateCode === null || reading?.stateCode === undefined
+            ? "N/D"
+            : String(reading.stateCode)
+        }
+        battery={
+          batteryPercentage === null
+            ? "N/D"
+            : `${batteryPercentage}%`
+        }
+        temperature={
+          reading?.temperature === null || reading?.temperature === undefined
+            ? "N/D"
+            : `${reading.temperature} °C`
+        }
+        humidity={
+          reading?.humidityPct === null || reading?.humidityPct === undefined
+            ? "N/D"
+            : `${reading.humidityPct}%`
+        }
+        balance={
+          reading?.beeBalance === undefined
+            ? "N/D"
+            : `${reading.beeBalance > 0 ? "+" : ""}${reading.beeBalance} abelhas`
+        }
+      />
     </View>
   );
 }
@@ -327,7 +349,6 @@ function ApiaryCard({
   onToggleFavorite,
   updatingHiveIds,
   favoriteErrors,
-
 }: {
   apiary: ApiaryWithReadings;
   onRetry: () => void;
@@ -380,7 +401,9 @@ function ApiaryCard({
           onPress={() => setExpanded((value) => !value)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={expanded ? "Recolher apiário" : "Expandir apiário"}
+          accessibilityLabel={
+            expanded ? "Recolher apiário" : "Expandir apiário"
+          }
         >
           <Text
             className={`text-xl text-gray-500 ${
@@ -441,10 +464,7 @@ export default function ApiariesScreen() {
       return;
     }
 
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
-      /\/+$/,
-      "",
-    );
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
     if (!apiUrl) {
       setFavoriteErrors((current) => ({
         ...current,
@@ -502,15 +522,15 @@ export default function ApiariesScreen() {
     }
   }
 
-    useEffect(() => {
-        let active = true;
+  useEffect(() => {
+    let active = true;
 
-        async function loadHives() {
-            if (userId === null || accessToken === null) {
-                setError("Inicia sessão para consultar as tuas colmeias.");
-                setLoading(false);
-                return;
-            }
+    async function loadHives() {
+      if (userId === null || accessToken === null) {
+        setError("Inicia sessão para consultar as tuas colmeias.");
+        setLoading(false);
+        return;
+      }
 
       const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(
         /\/+$/,
@@ -522,8 +542,8 @@ export default function ApiariesScreen() {
         return;
       }
 
-            setLoading(true);
-            setError(null);
+      setLoading(true);
+      setError(null);
 
       try {
         const response = await fetch(`${apiUrl}/api/users/${userId}/apiaries`, {
@@ -591,12 +611,12 @@ export default function ApiariesScreen() {
       }
     }
 
-        void loadHives();
+    void loadHives();
 
-        return () => {
-            active = false;
-        };
-    }, [accessToken, reloadCount, userId]);
+    return () => {
+      active = false;
+    };
+  }, [accessToken, reloadCount, userId]);
 
   const visibleApiaries = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -666,19 +686,19 @@ export default function ApiariesScreen() {
         ))}
       </ScrollView>
 
-            {error ? (
-                <View className="mx-4 mb-3 rounded-xl bg-white p-4">
-                    <Text className="text-sm text-[#B42318]">{error}</Text>
-                    {userId !== null ? (
-                        <Pressable
-                            onPress={() => setReloadCount((count) => count + 1)}
-                            className="mt-3 self-start rounded-lg bg-[#F59E0B] px-4 py-2"
-                        >
-                            <Text className="font-semibold text-white">Tentar novamente</Text>
-                        </Pressable>
-                    ) : null}
-                </View>
-            ) : null}
+      {error ? (
+        <View className="mx-4 mb-3 rounded-xl bg-white p-4">
+          <Text className="text-sm text-[#B42318]">{error}</Text>
+          {userId !== null ? (
+            <Pressable
+              onPress={() => setReloadCount((count) => count + 1)}
+              className="mt-3 self-start rounded-lg bg-[#F59E0B] px-4 py-2"
+            >
+              <Text className="font-semibold text-white">Tentar novamente</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       {loading ? (
         <ActivityIndicator className="mt-8" color="#F59E0B" />
