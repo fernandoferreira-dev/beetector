@@ -35,6 +35,20 @@ public class EventController implements ApiController {
         return PagedResponse.of(eventService.getHiveEvents(userId, hiveId, unread, pageable));
     }
 
+    /**
+     * Marks a hive event as read or unread.
+     * <p>
+     * {@code read=true} sets the read time to now (keeps the original time if already read).
+     * {@code read=false} clears the read time, marking the event unread.
+     * Returns the updated event.
+     *
+     * @param userId identifier of the user
+     * @param hiveId identifier of the hive the event belongs to
+     * @param eventId identifier of the event
+     * @param request {@code true} to mark as read, {@code false} to mark as unread
+     * @return the updated event response
+     * @throws ResponseStatusException 404 if the hive is not the user's or the event is not from that hive
+     */
     @PatchMapping("/hives/{hiveId}/events/{eventId}")
     public ResponseEntity<EventResponse> setEventRead(
         @PathVariable("userId") int userId,
