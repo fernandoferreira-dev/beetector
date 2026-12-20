@@ -182,6 +182,11 @@ export class ApiaryComponent implements OnInit {
   hiveData: HiveViewModel | null = null;
   eventLoading = false;
   eventError: string | null = null;
+  eventActionError: string | null = null;
+  eventCountError: string | null = null;
+  eventUpdatingId: number | null = null;
+  eventUnreadOnly = false;
+  unreadEventCount: number | null = null;
   InspectionData: InspectionsViewModel[] = [];
   EventsData: EventsViewModel[] = [];
   inspectionLoading = false;
@@ -208,6 +213,8 @@ export class ApiaryComponent implements OnInit {
     this.historyError = null;
     this.selectedHive = hive;
     this.hiveData = hive;
+    this.unreadEventCount = null;
+    this.loadUnreadEventCount(hive.id);
     this.hiveFormOpen = true;
     this.hiveLoading = true;
     this.hiveError = null;
@@ -263,6 +270,9 @@ export class ApiaryComponent implements OnInit {
     this.EventsData = [];
     this.eventLoading = false;
     this.eventError = null;
+    this.eventActionError = null;
+    this.eventUpdatingId = null;
+    this.eventUnreadOnly = false;
     this.InspectionData = [];
     this.inspectionLoading = false;
     this.inspectionError = null;
@@ -271,15 +281,18 @@ export class ApiaryComponent implements OnInit {
     this.inspectionFormError = null;
   }
 
-  getEventData(hive: HiveViewModel): void {
+  getEventData(hive: HiveViewModel, unreadOnly = this.eventUnreadOnly): void {
     this.selectedHive = hive;
+    this.eventUnreadOnly = unreadOnly;
     this.EventsData = [];
     this.eventLoading = true;
     this.eventError = null;
+    this.eventActionError = null;
+    this.eventUpdatingId = null;
     this.activeHiveSection = 'events';
 
     this.eventService
-      .getEventData(hive.id)
+      .getEventData(hive.id, unreadOnly)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
@@ -299,6 +312,65 @@ export class ApiaryComponent implements OnInit {
           this.eventError =
             err instanceof Error ? err.message : 'Erro ao carregar eventos da colmeia.';
           this.eventLoading = false;
+        }
+      });
+  }
+
+  loadUnreadEventCount(hiveId: number): void {
+    this.eventCountError = null;
+
+    this.eventService
+      .getEventCount(hiveId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ unread }) => {
+          if (this.selectedHive?.id === hiveId) {
+            this.unreadEventCount = unread;
+          }
+        },
+        error: (err: unknown) => {
+          if (this.selectedHive?.id === hiveId) {
+            this.eventCountError =
+              err instanceof Error ? err.message : 'Não foi possível carregar a contagem de eventos não lidos.';
+          }
+        }
+      });
+  }
+
+  markEventRead(event: EventsViewModel): void {
+    const hiveId = this.selectedHive?.id;
+    if (hiveId === undefined || event.read || this.eventUpdatingId !== null) {
+      return;
+    }
+
+    this.eventActionError = null;
+    this.eventUpdatingId = event.eventId;
+
+    this.eventService
+      .patchEventState(hiveId, event.eventId, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updatedEvent) => {
+          this.loadUnreadEventCount(hiveId);
+          if (this.selectedHive?.id !== hiveId) {
+            return;
+          }
+
+          this.EventsData = this.eventUnreadOnly
+            ? this.EventsData.filter((item) => item.eventId !== updatedEvent.eventId)
+            : this.EventsData.map((item) =>
+              item.eventId === updatedEvent.eventId ? updatedEvent : item
+            );
+          this.eventUpdatingId = null;
+        },
+        error: (err: unknown) => {
+          if (this.selectedHive?.id !== hiveId) {
+            return;
+          }
+
+          this.eventActionError =
+            err instanceof Error ? err.message : 'Não foi possível marcar o evento como lido.';
+          this.eventUpdatingId = null;
         }
       });
   }

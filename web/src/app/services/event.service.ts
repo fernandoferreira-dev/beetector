@@ -13,7 +13,9 @@ export interface EventsViewModel {
     referenceValue: number | null;
     thresholdValue: number | null;
     changePercent: number | null;
-    eventType: EventType
+    readAt: string | null;
+    read: boolean;
+    eventType: EventType;
 }
 
 export interface EventApiDto {
@@ -27,6 +29,8 @@ export interface EventApiDto {
     referenceValue: number | null;
     thresholdValue: number | null;
     changePercent: number | null;
+    readAt: string | null;
+    read: boolean;
     eventType: EventType;
 }
 
@@ -57,11 +61,13 @@ export class EventService extends UserApiService {
             referenceValue: event.referenceValue,
             thresholdValue: event.thresholdValue,
             changePercent: event.changePercent,
+            readAt: event.readAt,
+            read: event.read,
             eventType: event.eventType
         };
     }
 
-    getEventData(hiveId: number): Observable<EventsViewModel[]> {
+    getEventData(hiveId: number, unreadOnly = false): Observable<EventsViewModel[]> {
         const url = this.getUserUrl(`hives/${hiveId}/events`);
 
         if (!url) {
@@ -71,7 +77,32 @@ export class EventService extends UserApiService {
         }
 
         return this.http
-            .get<EventApiDto[]>(url)
+            .get<EventApiDto[]>(url, { params: unreadOnly ? { unread: 'true' } : {} })
             .pipe(map((events) => events.map((event) => this.toViewModel(event))));
+    }
+
+    patchEventState(hiveId: number, eventId: number, read: boolean): Observable<EventsViewModel> {
+        const url = this.getUserUrl(`hives/${hiveId}/events/${eventId}`);
+
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para atualizar o evento.');
+        const body = { read };
+
+        return this.http
+            .patch<EventApiDto>(url, body)
+            .pipe(
+                map((item) => this.toViewModel(item))
+            );
+    }
+
+    getEventCount(hiveId: number): Observable<{ unread: number }> {
+        const url = this.getUserUrl(`hives/${hiveId}/events/unread-count`);
+
+        if (!url) {
+            return this.notAuthenticated(
+                'É necessário iniciar sessão para verificar quais eventos não foram lidos.'
+            );
+        }
+
+        return this.http.get<{ unread: number }>(url);
     }
 }

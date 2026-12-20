@@ -111,6 +111,18 @@ public class EventService {
         return eventRepository.countUnreadByUserId(userId);
     }
 
+    /**
+     * Counts unread events for a hive owned by the user.
+     * @param userId identifier of the user
+     * @param hiveId identifier of the hive
+     * @return number of unread events in the hive
+     * @throws ResponseStatusException 404 if the hive is not the user's
+     */
+    public long countUnreadInHive(int userId, int hiveId) {
+        checkHiveOwner(userId, hiveId);
+        return eventRepository.countByHiveIdAndReadAtIsNull(hiveId);
+    }
+
     private void checkHiveOwner(int userId, int hiveId) {
         if (!hiveRepository.existsByHiveIdAndUserId(hiveId, userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada");

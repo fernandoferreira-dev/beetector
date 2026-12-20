@@ -164,7 +164,14 @@
                                                     [class.border-gray-400]="activeHiveSection !== 'events'"
                                                     [class.text-amber-700]="activeHiveSection === 'events'"
                                                     class="border-b px-2 py-1 text-gray-600">
-                                                    Eventos({{ EventsData.length }})
+                                                    Eventos
+                                                    @if (unreadEventCount !== null && unreadEventCount > 0) {
+                                                    <span
+                                                        class="ml-1 rounded-full bg-rose-600 px-1.5 py-0.5 text-xs font-semibold text-white"
+                                                        [attr.aria-label]="unreadEventCount + ' eventos não lidos'">
+                                                        {{ unreadEventCount }}
+                                                    </span>
+                                                    }
                                                 </button>
                                                 <button type="button" (click)="getInspectData(hive)"
                                                     [attr.aria-current]="activeHiveSection === 'inspections' ? 'page' : null"
@@ -358,6 +365,35 @@
                                                 class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                                 <h4 id="hive-events-title"
                                                     class="m-0 text-sm font-semibold text-slate-800">Eventos</h4>
+                                                <div class="mt-3 flex gap-2" role="group"
+                                                    aria-label="Filtrar eventos">
+                                                    <button type="button" (click)="getEventData(hive, false)"
+                                                        [attr.aria-pressed]="!eventUnreadOnly"
+                                                        class="rounded-lg border px-3 py-1.5 text-sm"
+                                                        [class.border-amber-500]="!eventUnreadOnly"
+                                                        [class.bg-amber-50]="!eventUnreadOnly">
+                                                        Todos
+                                                    </button>
+                                                    <button type="button" (click)="getEventData(hive, true)"
+                                                        [attr.aria-pressed]="eventUnreadOnly"
+                                                        class="rounded-lg border px-3 py-1.5 text-sm"
+                                                        [class.border-amber-500]="eventUnreadOnly"
+                                                        [class.bg-amber-50]="eventUnreadOnly">
+                                                        Não lidos
+                                                    </button>
+                                                </div>
+                                                @if (eventCountError) {
+                                                <p class="m-0 mt-3 text-sm text-red-700" role="alert">
+                                                    {{ eventCountError }}
+                                                    <button type="button" (click)="loadUnreadEventCount(hive.id)"
+                                                        class="ml-2 underline">Tentar novamente</button>
+                                                </p>
+                                                }
+                                                @if (eventActionError) {
+                                                <p class="m-0 mt-3 text-sm text-red-700" role="alert">
+                                                    {{ eventActionError }}
+                                                </p>
+                                                }
                                                 @if (eventLoading) {
                                                 <p class="m-0 mt-3 text-sm text-slate-500" role="status">
                                                     A carregar eventos...
@@ -372,13 +408,16 @@
                                                 </div>
                                                 } @else if (EventsData.length === 0) {
                                                 <p class="m-0 mt-3 text-sm text-slate-500">
-                                                    Ainda não existem eventos para esta colmeia.
+                                                    {{ eventUnreadOnly
+                                                    ? 'Não há eventos não lidos para esta colmeia.'
+                                                    : 'Ainda não existem eventos para esta colmeia.' }}
                                                 </p>
                                                 } @else {
                                                 <ol class="m-0 mt-3 space-y-3 p-0">
                                                     @for (event of EventsData; track event.eventId) {
                                                     <li
                                                         class="list-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-white p-4 shadow-sm"
+                                                        [class.opacity-70]="event.read"
                                                         [class.border-l-amber-500]="event.eventType === 'BEE_BALANCE_UP_75' || event.eventType === 'BEE_BALANCE_DOWN_75'"
                                                         [class.border-l-sky-500]="event.eventType === 'STATE_CHANGED'">
                                                         <div
@@ -386,10 +425,27 @@
                                                             <h5 class="m-0 text-sm font-semibold text-slate-900">
                                                                 {{ getEventTitle(event) }}
                                                             </h5>
-                                                            <time class="text-xs text-slate-500">
-                                                                {{ event.startedAt ? (event.startedAt |
-                                                                date:'dd/MM/yyyy HH:mm') : 'Data indisponível' }}
-                                                            </time>
+                                                            <div class="flex flex-wrap items-center gap-2">
+                                                                <time class="text-xs text-slate-500">
+                                                                    {{ event.startedAt ? (event.startedAt |
+                                                                    date:'dd/MM/yyyy HH:mm') : 'Data indisponível' }}
+                                                                </time>
+                                                                @if (event.read) {
+                                                                <span
+                                                                    class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                                                                    Lido
+                                                                </span>
+                                                                } @else {
+                                                                <button type="button"
+                                                                    (click)="markEventRead(event)"
+                                                                    [disabled]="eventUpdatingId !== null"
+                                                                    class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                                                                    {{ eventUpdatingId === event.eventId
+                                                                    ? 'A marcar...'
+                                                                    : 'Marcar como lido' }}
+                                                                </button>
+                                                                }
+                                                            </div>
                                                         </div>
 
                                                         @if (event.eventType === 'TEMPERATURE_HIGH' ||

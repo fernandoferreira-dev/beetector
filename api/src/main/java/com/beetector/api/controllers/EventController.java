@@ -35,6 +35,14 @@ public class EventController implements ApiController {
         return PagedResponse.of(eventService.getHiveEvents(userId, hiveId, unread, pageable));
     }
 
+    @GetMapping("/hives/{hiveId}/events/unread-count")
+    public ResponseEntity<UnreadCountResponse> getHiveUnreadCount(
+        @PathVariable("userId") int userId,
+        @PathVariable("hiveId") int hiveId
+    ) {
+        return ResponseEntity.ok(new UnreadCountResponse(eventService.countUnreadInHive(userId, hiveId)));
+    }
+
     @PatchMapping("/hives/{hiveId}/events/{eventId}")
     public ResponseEntity<EventResponse> setEventRead(
         @PathVariable("userId") int userId,
