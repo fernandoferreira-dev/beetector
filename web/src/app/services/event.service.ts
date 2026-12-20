@@ -9,6 +9,11 @@ export interface EventsViewModel {
     previousState: number | null;
     startedAt: string | null;
     notifiedAt: string | null;
+    observedValue: number | null;
+    referenceValue: number | null;
+    thresholdValue: number | null;
+    changePercent: number | null;
+    eventType: EventType
 }
 
 export interface EventApiDto {
@@ -18,9 +23,23 @@ export interface EventApiDto {
     previousState: number | null;
     startedAt: string | null;
     notifiedAt: string | null;
+    observedValue: number | null;
+    referenceValue: number | null;
+    thresholdValue: number | null;
+    changePercent: number | null;
+    eventType: EventType;
 }
 
-@Injectable({providedIn: 'root'})
+type EventType =
+    | 'STATE_CHANGED'
+    | 'TEMPERATURE_HIGH'
+    | 'TEMPERATURE_LOW'
+    | 'HUMIDITY_HIGH'
+    | 'HUMIDITY_LOW'
+    | 'BEE_BALANCE_UP_75'
+    | 'BEE_BALANCE_DOWN_75';
+
+@Injectable({ providedIn: 'root' })
 export class EventService extends UserApiService {
     private getUrl(): string | null {
         return this.getUserUrl('events');
@@ -33,7 +52,12 @@ export class EventService extends UserApiService {
             stateCode: event.stateCode,
             previousState: event.previousState,
             startedAt: event.startedAt,
-            notifiedAt: event.notifiedAt
+            notifiedAt: event.notifiedAt,
+            observedValue: event.observedValue,
+            referenceValue: event.referenceValue,
+            thresholdValue: event.thresholdValue,
+            changePercent: event.changePercent,
+            eventType: event.eventType
         };
     }
 

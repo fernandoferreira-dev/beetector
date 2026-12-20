@@ -352,6 +352,27 @@ export class ApiaryComponent implements OnInit {
     }
   }
 
+  getEventTitle(event: EventsViewModel): string {
+    switch (event.eventType) {
+      case 'TEMPERATURE_HIGH':
+        return 'Temperatura alta';
+      case 'TEMPERATURE_LOW':
+        return 'Temperatura baixa';
+      case 'HUMIDITY_HIGH':
+        return 'Humidade alta';
+      case 'HUMIDITY_LOW':
+        return 'Humidade baixa';
+      case 'BEE_BALANCE_UP_75':
+        return 'Bee balance aumentou significativamente';
+      case 'BEE_BALANCE_DOWN_75':
+        return 'Bee balance diminuiu significativamente';
+      case 'STATE_CHANGED':
+        return this.getEventStateLabel(event.stateCode);
+      default:
+        return 'Evento';
+    }
+  }
+
   openInspectionForm(): void {
     this.inspectionForm = {
       inspectedAt: this.getCurrentLocalDateTime(),

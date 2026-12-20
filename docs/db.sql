@@ -142,7 +142,11 @@ create table events (
     started_at datetime(3) not null,
     notified_at timestamp null,
     foreign key (hive_id) references hives(hive_id) on delete cascade,
-    index idx_hive_event (hive_id, started_at)
+    index idx_hive_event (hive_id, started_at),
+    observed_value decimal(10,2) null,
+    reference_value decimal(10,2) null,
+    threshold_value decimal(10,2) null,
+    change_percent decimal(8,2) null
 );
 
 create or replace view hive_overview as

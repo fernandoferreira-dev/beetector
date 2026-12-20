@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 /** Persistence entity for a hive state transition event. */
@@ -24,4 +25,8 @@ public class Events {
     private Integer previousState;
     private Date startedAt;
     private Date notifiedAt;
+    private BigDecimal observedValue;
+    private BigDecimal referenceValue;
+    private BigDecimal thresholdValue;
+    private BigDecimal changePercent;
 }
