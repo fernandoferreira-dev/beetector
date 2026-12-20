@@ -137,10 +137,12 @@ create table inspections (
 create table events (
     event_id bigint auto_increment primary key,
     hive_id int not null,
+    event_type varchar(50) not null default 'STATE_CHANGED',
     state_code tinyint unsigned not null,
     previous_state tinyint unsigned null,
     started_at datetime(3) not null,
     notified_at timestamp null,
+    read_at datetime(3) null,
     foreign key (hive_id) references hives(hive_id) on delete cascade,
     index idx_hive_event (hive_id, started_at),
     observed_value decimal(10,2) null,

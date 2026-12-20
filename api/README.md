@@ -47,9 +47,10 @@ All routes below have the `/api` prefix (controllers implementing `ApiController
 | GET | `/users/{userId}/billings` | owner or admin |
 | GET | `/users/{userId}/hives/{hiveId}/readings` | owner or admin (`from`, `to` in ISO date-time) |
 | GET | `/users/{userId}/hives/{hiveId}/readings/latest` | owner or admin |
-| GET | `/users/{userId}/hives/{hiveId}/events` | owner or admin (`unread` param) |
-| PATCH | `/users/{userId}/hives/{hiveId}/events/{eventId}` | owner or admin (mark event read/unread) |
-| GET | `/users/{userId}/events/unread-count` | owner or admin |
+| GET | `/users/{userId}/hives/{hiveId}/events` | owner or admin (`unread=true` filters unread events) |
+| GET | `/users/{userId}/hives/{hiveId}/events/unread-count` | owner or admin |
+| PATCH | `/users/{userId}/hives/{hiveId}/events/{eventId}` | owner or admin |
+| GET | `/users/{userId}/events/unread-count` | owner or admin (total across all hives) |
 
 List endpoints are paged (`page`, `size`, max 20) and return the total in the `X-Total-Count` header.
 

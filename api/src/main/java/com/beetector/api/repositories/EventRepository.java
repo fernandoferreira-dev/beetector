@@ -17,6 +17,8 @@ public interface EventRepository extends JpaRepository<Events, Long> {
 
     Optional<Events> findByEventIdAndHiveId(Long eventId, int hiveId);
 
+    long countByHiveIdAndReadAtIsNull(int hiveId);
+
     @Query("select count(e) from Events e join Hives h on h.hiveId = e.hiveId "
         + "where h.userId = :userId and e.readAt is null")
     long countUnreadByUserId(@Param("userId") int userId);
