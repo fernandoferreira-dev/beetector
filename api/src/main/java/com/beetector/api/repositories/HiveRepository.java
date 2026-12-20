@@ -22,4 +22,6 @@ public interface HiveRepository extends JpaRepository<Hives, Long> {
         Integer userId,
         Collection<Integer> apiaryIds
     );
+
+    boolean existsByHiveIdAndUserId(int hiveId, int userId);
 }

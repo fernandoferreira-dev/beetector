@@ -1,12 +1,10 @@
 package com.beetector.api.services;
 
 import com.beetector.api.dtos.request.TtnUplinkRequest;
-import com.beetector.api.models.Events;
 import com.beetector.api.models.Gateways;
 import com.beetector.api.models.Hives;
 import com.beetector.api.models.Readings;
 import com.beetector.api.models.Uplinks;
-import com.beetector.api.repositories.EventRepository;
 import com.beetector.api.repositories.GatewayRepository;
 import com.beetector.api.repositories.HiveRepository;
 import com.beetector.api.repositories.ReadingRepository;
@@ -17,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Date;
-import java.util.Objects;
 
 /** Persists gateway uplinks, hive readings, and state-change events. */
 @Service
@@ -27,14 +24,14 @@ public class UplinkService {
     private final UplinkRepository uplinkRepository;
     private final HiveRepository hiveRepository;
     private final ReadingRepository readingRepository;
-    private final EventRepository eventRepository;
+    private final EventService eventService;
 
-    public UplinkService(GatewayRepository gatewayRepository, UplinkRepository uplinkRepository, HiveRepository hiveRepository, ReadingRepository readingRepository, EventRepository eventRepository) {
+    public UplinkService(GatewayRepository gatewayRepository, UplinkRepository uplinkRepository, HiveRepository hiveRepository, ReadingRepository readingRepository, EventService eventService) {
         this.gatewayRepository = gatewayRepository;
         this.uplinkRepository = uplinkRepository;
         this.hiveRepository = hiveRepository;
         this.readingRepository = readingRepository;
-        this.eventRepository = eventRepository;
+        this.eventService = eventService;
     }
 
     /**
@@ -52,7 +49,7 @@ public class UplinkService {
         Date receivedAt = Date.from(msg.receivedAt());
 
         Gateways gateway = gatewayRepository.findByDevEui(request.endDeviceIds().devEui())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Gateway desconhecido"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Gateway desconhecido"));
 
         // o TTN pode reenviar o mesmo uplink
         if (uplinkRepository.existsByGatewayIdAndReceivedAt(gateway.getGatewayId(), receivedAt)) return;
@@ -82,7 +79,7 @@ public class UplinkService {
             if (hive == null) continue; // colmeia que ainda não está registada
 
             Readings previous = readingRepository
-                    .findFirstByHiveIdOrderByReceivedAtDesc(hive.getHiveId()).orElse(null);
+                .findFirstByHiveIdOrderByReceivedAtDesc(hive.getHiveId()).orElse(null);
 
             Readings reading = new Readings();
             reading.setUplinkId(uplink.getUplinkId());
@@ -99,15 +96,9 @@ public class UplinkService {
             reading.setBatteryPct(h.batteryPct());
             readingRepository.save(reading);
 
+            // só estados diferentes de 1 (CALMA) geram evento
             Integer previousState = previous == null ? null : previous.getStateCode();
-            if (!Objects.equals(previousState, h.stateLastCode())) {
-                Events event = new Events();
-                event.setHiveId(hive.getHiveId());
-                event.setStateCode(h.stateLastCode());
-                event.setPreviousState(previousState);
-                event.setStartedAt(receivedAt);
-                eventRepository.save(event);
-            }
+            eventService.recordStateChange(hive.getHiveId(), previousState, h.stateLastCode(), receivedAt);
 
             if (hive.getGatewayId() == null) hive.setGatewayId(gateway.getGatewayId());
             if (h.batteryPct() != null) hive.setBatteryPercentage(h.batteryPct());
@@ -115,5 +106,5 @@ public class UplinkService {
         }
     }
 
-    
+
 }
