@@ -157,12 +157,27 @@ async function loadLatestReading(
   return responseBody;
 }
 
-// placeholder do figma: ainda nao estao ligados aos estados reais das colmeias
-const FILTERS: { label: string; dotClass?: string }[] = [
+const STATE_LABELS: Record<number, string> = {
+  0: "Sem sinal",
+  1: "Calmo",
+  2: "Ativo",
+  3: "Sem Rainha",
+  4: "Alarme",
+};
+
+function getStateLabel(code: number | null | undefined): string {
+  if (code === null || code === undefined) {
+    return "N/D";
+  }
+  return STATE_LABELS[code] ?? `Desconhecido (${code})`;
+}
+
+const FILTERS: { label: string; dotClass?: string; stateCodes?: number[] }[] = [
   { label: "Todos" },
-  { label: "Alarme/ Sem Rainha", dotClass: "bg-[#E5446D]" },
-  { label: "Calma", dotClass: "bg-[#5CD6B0]" },
-  { label: "Ativa", dotClass: "bg-[#3F3FD9]" },
+  { label: "Alarme/Sem Rainha", dotClass: "bg-[#E5446D]", stateCodes: [3, 4] },
+  { label: "Calma", dotClass: "bg-[#5CD6B0]", stateCodes: [1] },
+  { label: "Ativa", dotClass: "bg-[#3F3FD9]", stateCodes: [2] },
+  { label: "Sem sinal", dotClass: "bg-gray-400", stateCodes: [0] },
 ];
 
 function FilterChip({
@@ -253,7 +268,7 @@ function HiveCard({
         ) : reading ? (
           <>
             <Text className="text-sm font-semibold text-gray-500">
-              Estado (código): {reading.stateCode ?? "N/D"}
+              Estado: {getStateLabel(reading.stateCode)}
             </Text>
             <Text className="text-[11px] text-gray-500">
               Variação estimada hoje:{" "}
@@ -313,16 +328,7 @@ function HiveCard({
         visible={isPopupVisible}
         onClose={() => setIsPopupVisible(false)}
         name={hive.hiveName?.trim() || `Colmeia #${hive.hiveId}`}
-        status={
-          reading?.stateCode === null || reading?.stateCode === undefined
-            ? "N/D"
-            : String(reading.stateCode)
-        }
-        battery={
-          batteryPercentage === null
-            ? "N/D"
-            : `${batteryPercentage}%`
-        }
+        battery={batteryPercentage === null ? "N/D" : `${batteryPercentage}%`}
         temperature={
           reading?.temperature === null || reading?.temperature === undefined
             ? "N/D"
@@ -620,26 +626,38 @@ export default function ApiariesScreen() {
 
   const visibleApiaries = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const activeStateCodes =
+      FILTERS.find((filter) => filter.label === selectedFilter)?.stateCodes ??
+      null;
+
     return apiaries
       .map((apiary) => {
-        const visibleHives = apiary.hives.filter(
-          (hive) =>
+        const visibleHives = apiary.hives.filter((hive) => {
+          const matchesSearch =
             !query ||
             apiary.apiaryName.toLowerCase().includes(query) ||
             (hive.hiveName?.trim() || `Colmeia #${hive.hiveId}`)
               .toLowerCase()
-              .includes(query),
-        );
+              .includes(query);
+
+          const matchesState =
+            activeStateCodes === null ||
+            (hive.latestReading?.stateCode != null &&
+              activeStateCodes.includes(hive.latestReading.stateCode));
+
+          return matchesSearch && matchesState;
+        });
 
         return { ...apiary, hives: visibleHives };
       })
-      .filter(
-        (apiary) =>
-          !query ||
-          apiary.apiaryName.toLowerCase().includes(query) ||
-          apiary.hives.length > 0,
+      .filter((apiary) =>
+        activeStateCodes !== null
+          ? apiary.hives.length > 0
+          : !query ||
+            apiary.apiaryName.toLowerCase().includes(query) ||
+            apiary.hives.length > 0,
       );
-  }, [apiaries, search]);
+  }, [apiaries, search, selectedFilter]);
 
   return (
     <View className="flex-1 bg-[#F0F0F0]">
