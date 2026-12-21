@@ -1,6 +1,10 @@
 // As notificações continuam mockup; fechar só as remove do estado local.
 
 import { useEffect, useState } from "react";
+import HiveIcon from "@iconify-icons/mdi/beehive-outline";
+import BeeIcon from "@iconify-icons/roentgen/bee";
+import { AppIcon } from "@/components/utilities/AppIcon";
+
 import {
     ActivityIndicator,
     Pressable,
@@ -8,14 +12,13 @@ import {
     Text,
     View,
 } from "react-native";
-import HiveIcon from "@iconify-icons/mdi/beehive-outline";
-import BeeIcon from "@iconify-icons/roentgen/bee";
 
-import { AppIcon } from "@/components/utilities/AppIcon";
 import {
     getCurrentAccessToken,
     getCurrentUserId,
 } from "@/services/auth-session";
+
+type NotificationType = "warning" | "info" | "error";
 
 type FavoriteHive = {
     hiveId: number;
@@ -25,8 +28,6 @@ type FavoriteHive = {
     batteryPercentage: number | null;
     favorite: true;
 };
-
-type NotificationType = "warning" | "info" | "error";
 
 type AppNotification = {
     id: string;
