@@ -35,4 +35,9 @@ public class WebhookController implements ApiController {
         uplinkService.process(request);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/downlink")
+    public String downlink() {
+        return "Sucess!";
+    }
 }

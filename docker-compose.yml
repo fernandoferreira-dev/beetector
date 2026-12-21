@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
       network: host
     container_name: spring-angular-app
-    network_mode: host
+    network_mode: host # Necessary for Linux development
     env_file:
       - .env
     environment:
