@@ -365,8 +365,7 @@
                                                 class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                                 <h4 id="hive-events-title"
                                                     class="m-0 text-sm font-semibold text-slate-800">Eventos</h4>
-                                                <div class="mt-3 flex gap-2" role="group"
-                                                    aria-label="Filtrar eventos">
+                                                <div class="mt-3 flex gap-2" role="group" aria-label="Filtrar eventos">
                                                     <button type="button" (click)="getEventData(hive, false)"
                                                         [attr.aria-pressed]="!eventUnreadOnly"
                                                         class="rounded-lg border px-3 py-1.5 text-sm"
@@ -415,16 +414,19 @@
                                                 } @else {
                                                 <ol class="m-0 mt-3 space-y-3 p-0">
                                                     @for (event of EventsData; track event.eventId) {
-                                                    <li
-                                                        class="list-none rounded-xl border border-slate-200 border-l-4 border-l-rose-500 bg-white p-4 shadow-sm"
+                                                    <li class="list-none rounded-xl border border-slate-200 border-l-4 bg-white p-4 shadow-sm"
                                                         [class.opacity-70]="event.read"
-                                                        [class.border-l-amber-500]="event.eventType === 'BEE_BALANCE_UP_75' || event.eventType === 'BEE_BALANCE_DOWN_75'"
+                                                        [class.border-l-red-500]="event.eventType === 'TEMPERATURE_HIGH'"
+                                                        [class.border-l-blue-500]="event.eventType === 'TEMPERATURE_LOW'"
+                                                        [class.border-l-indigo-500]="event.eventType === 'HUMIDITY_HIGH'"
+                                                        [class.border-l-amber-500]="event.eventType === 'HUMIDITY_LOW'"
+                                                        [class.border-l-emerald-500]="event.eventType === 'BEE_BALANCE_UP_75'"
+                                                        [class.border-l-rose-500]="event.eventType === 'BEE_BALANCE_DOWN_75'"
                                                         [class.border-l-sky-500]="event.eventType === 'STATE_CHANGED'">
                                                         <div
                                                             class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                                                            <h5 class="m-0 text-sm font-semibold text-slate-900">
-                                                                {{ getEventTitle(event) }}
-                                                            </h5>
+                                                            <h5 class="m-0 text-sm font-semibold text-slate-900">{{
+                                                                getEventTitle(event) }}</h5>
                                                             <div class="flex flex-wrap items-center gap-2">
                                                                 <time class="text-xs text-slate-500">
                                                                     {{ event.startedAt ? (event.startedAt |
@@ -432,29 +434,25 @@
                                                                 </time>
                                                                 @if (event.read) {
                                                                 <span
-                                                                    class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
-                                                                    Lido
-                                                                </span>
+                                                                    class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">Lido</span>
                                                                 } @else {
-                                                                <button type="button"
-                                                                    (click)="markEventRead(event)"
+                                                                <button type="button" (click)="markEventRead(event)"
                                                                     [disabled]="eventUpdatingId !== null"
                                                                     class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-                                                                    {{ eventUpdatingId === event.eventId
-                                                                    ? 'A marcar...'
+                                                                    {{ eventUpdatingId === event.eventId ? 'A marcar...'
                                                                     : 'Marcar como lido' }}
                                                                 </button>
                                                                 }
                                                             </div>
                                                         </div>
 
-                                                        @if (event.eventType === 'TEMPERATURE_HIGH' ||
-                                                        event.eventType === 'TEMPERATURE_LOW') {
+                                                        @switch (event.eventType) {
+                                                        @case ('TEMPERATURE_HIGH') {
                                                         <dl
-                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg bg-rose-50 p-3 text-sm sm:grid-cols-2">
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm sm:grid-cols-2">
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Temperatura medida</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-red-800">Temperatura medida</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-red-700">
                                                                     @if (event.observedValue !== null) {
                                                                     {{ event.observedValue | number:'1.1-1' }} °C
                                                                     } @else {
@@ -464,20 +462,44 @@
                                                             </div>
                                                             @if (event.thresholdValue !== null) {
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Limite</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-red-800">Limite</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-red-700">
                                                                     {{ event.thresholdValue | number:'1.1-1' }} °C
                                                                 </dd>
                                                             </div>
                                                             }
                                                         </dl>
-                                                        } @else if (event.eventType === 'HUMIDITY_HIGH' ||
-                                                        event.eventType === 'HUMIDITY_LOW') {
+                                                        }
+                                                        @case ('TEMPERATURE_LOW') {
                                                         <dl
-                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg bg-rose-50 p-3 text-sm sm:grid-cols-2">
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm sm:grid-cols-2">
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Humidade medida</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-blue-800">Temperatura medida
+                                                                </dt>
+                                                                <dd class="m-0 mt-1 font-medium text-blue-700">
+                                                                    @if (event.observedValue !== null) {
+                                                                    {{ event.observedValue | number:'1.1-1' }} °C
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                            @if (event.thresholdValue !== null) {
+                                                            <div>
+                                                                <dt class="text-xs text-blue-800">Limite</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-blue-700">
+                                                                    {{ event.thresholdValue | number:'1.1-1' }} °C
+                                                                </dd>
+                                                            </div>
+                                                            }
+                                                        </dl>
+                                                        }
+                                                        @case ('HUMIDITY_HIGH') {
+                                                        <dl
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm sm:grid-cols-2">
+                                                            <div>
+                                                                <dt class="text-xs text-indigo-800">Humidade medida</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-indigo-700">
                                                                     @if (event.observedValue !== null) {
                                                                     {{ event.observedValue | number:'1.1-1' }}%
                                                                     } @else {
@@ -487,73 +509,139 @@
                                                             </div>
                                                             @if (event.thresholdValue !== null) {
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Limite</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-indigo-800">Limite</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-indigo-700">
                                                                     {{ event.thresholdValue | number:'1.1-1' }}%
                                                                 </dd>
                                                             </div>
                                                             }
                                                         </dl>
-                                                        } @else if (event.eventType === 'BEE_BALANCE_UP_75' ||
-                                                        event.eventType === 'BEE_BALANCE_DOWN_75') {
+                                                        }
+                                                        @case ('HUMIDITY_LOW') {
                                                         <dl
-                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg bg-amber-50 p-3 text-sm sm:grid-cols-3">
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm sm:grid-cols-2">
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Saldo do dia anterior</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
-                                                                    @if (event.referenceValue !== null) {
-                                                                    @if (event.referenceValue > 0) { + }
-                                                                    {{ event.referenceValue | number:'1.0-2' }}
-                                                                    } @else {
-                                                                    —
-                                                                    }
-                                                                </dd>
-                                                            </div>
-                                                            <div>
-                                                                <dt class="text-xs text-slate-500">Saldo observado</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-amber-800">Humidade medida</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-amber-700">
                                                                     @if (event.observedValue !== null) {
-                                                                    @if (event.observedValue > 0) { + }
-                                                                    {{ event.observedValue | number:'1.0-2' }}
+                                                                    {{ event.observedValue | number:'1.1-1' }}%
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                            @if (event.thresholdValue !== null) {
+                                                            <div>
+                                                                <dt class="text-xs text-amber-800">Limite</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-amber-700">
+                                                                    {{ event.thresholdValue | number:'1.1-1' }}%
+                                                                </dd>
+                                                            </div>
+                                                            }
+                                                        </dl>
+                                                        }
+                                                        @case ('BEE_BALANCE_UP_75') {
+                                                        <dl
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm sm:grid-cols-3">
+                                                            <div>
+                                                                <dt class="text-xs text-emerald-800">Saldo do dia
+                                                                    anterior</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-emerald-700">
+                                                                    @if (event.referenceValue !== null) {
+                                                                    {{ event.referenceValue > 0 ? '+' : '' }}{{
+                                                                    event.referenceValue | number:'1.0-2' }}
                                                                     } @else {
                                                                     —
                                                                     }
                                                                 </dd>
                                                             </div>
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Variação</dt>
-                                                                <dd class="m-0 mt-1 font-semibold text-amber-900">
+                                                                <dt class="text-xs text-emerald-800">Saldo observado
+                                                                </dt>
+                                                                <dd class="m-0 mt-1 font-medium text-emerald-700">
+                                                                    @if (event.observedValue !== null) {
+                                                                    {{ event.observedValue > 0 ? '+' : '' }}{{
+                                                                    event.observedValue | number:'1.0-2' }}
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt class="text-xs text-emerald-800">Variação</dt>
+                                                                <dd class="m-0 mt-1 font-semibold text-emerald-700">
                                                                     @if (event.changePercent !== null) {
-                                                                    @if (event.changePercent > 0) { + }
-                                                                    {{ event.changePercent | number:'1.0-2' }}%
+                                                                    {{ event.changePercent > 0 ? '+' : '' }}{{
+                                                                    event.changePercent | number:'1.0-2' }}%
                                                                     } @else {
                                                                     —
                                                                     }
                                                                 </dd>
                                                             </div>
                                                         </dl>
-                                                        } @else if (event.eventType === 'STATE_CHANGED') {
+                                                        }
+                                                        @case ('BEE_BALANCE_DOWN_75') {
                                                         <dl
-                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg bg-sky-50 p-3 text-sm sm:grid-cols-2">
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm sm:grid-cols-3">
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Estado anterior</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-rose-800">Saldo do dia anterior
+                                                                </dt>
+                                                                <dd class="m-0 mt-1 font-medium text-rose-700">
+                                                                    @if (event.referenceValue !== null) {
+                                                                    {{ event.referenceValue > 0 ? '+' : '' }}{{
+                                                                    event.referenceValue | number:'1.0-2' }}
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt class="text-xs text-rose-800">Saldo observado</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-rose-700">
+                                                                    @if (event.observedValue !== null) {
+                                                                    {{ event.observedValue > 0 ? '+' : '' }}{{
+                                                                    event.observedValue | number:'1.0-2' }}
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                            <div>
+                                                                <dt class="text-xs text-rose-800">Variação</dt>
+                                                                <dd class="m-0 mt-1 font-semibold text-rose-700">
+                                                                    @if (event.changePercent !== null) {
+                                                                    {{ event.changePercent > 0 ? '+' : '' }}{{
+                                                                    event.changePercent | number:'1.0-2' }}%
+                                                                    } @else {
+                                                                    —
+                                                                    }
+                                                                </dd>
+                                                            </div>
+                                                        </dl>
+                                                        }
+                                                        @case ('STATE_CHANGED') {
+                                                        <dl
+                                                            class="mb-0 mt-3 grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm sm:grid-cols-2">
+                                                            <div>
+                                                                <dt class="text-xs text-sky-800">Estado anterior</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-sky-700">
                                                                     {{ getEventStateLabel(event.previousState) }}
                                                                 </dd>
                                                             </div>
                                                             <div>
-                                                                <dt class="text-xs text-slate-500">Novo estado</dt>
-                                                                <dd class="m-0 mt-1 font-medium text-slate-900">
+                                                                <dt class="text-xs text-sky-800">Novo estado</dt>
+                                                                <dd class="m-0 mt-1 font-medium text-sky-700">
                                                                     {{ getEventStateLabel(event.stateCode) }}
                                                                 </dd>
                                                             </div>
                                                         </dl>
                                                         }
+                                                        }
 
                                                         <p class="m-0 mt-3 text-xs text-slate-500">
                                                             Notificado em:
-                                                            {{ event.notifiedAt ? (event.notifiedAt |
-                                                            date:'dd/MM/yyyy HH:mm') : 'Ainda não notificado' }}
+                                                            {{ event.notifiedAt ? (event.notifiedAt | date:'dd/MM/yyyy
+                                                            HH:mm') : 'Ainda não notificado' }}
                                                         </p>
                                                     </li>
                                                     }

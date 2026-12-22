@@ -7,6 +7,7 @@ import { MapComponent } from './map/map.component';
 import { OrderComponent } from './orderhist/orderhist.component';
 import { IconComponent } from '../../icon.component';
 import { icons } from '../../icons';
+import { ClaimComponent } from './claim/claim.component';
 
 const USER_MENU_SECTIONS = [
   { id: 'account', title: 'A Minha Conta', icon: icons.user },
@@ -14,7 +15,8 @@ const USER_MENU_SECTIONS = [
   { id: 'addresses', title: 'As Minhas Moradas', icon: icons.home },
   { id: 'billing', title: 'Email p/ Envio de Faturação', icon: icons.emailEdit },
   { id: 'apiaries', title: 'Apiários e Colmeias', icon: icons.bee },
-  { id: 'map', title: 'Mapa de colmeias', icon: icons.map }
+  { id: 'map', title: 'Mapa de colmeias', icon: icons.map },
+  { id: 'claim', title: 'Ativação de Códigos', icon: icons.shieldAccount }
 ] as const;
 
 type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
@@ -29,8 +31,9 @@ type UserMenuSection = (typeof USER_MENU_SECTIONS)[number];
     BillingComponent,
     ApiaryComponent,
     MapComponent,
-    IconComponent
-  ],
+    IconComponent,
+    ClaimComponent
+],
   templateUrl: './user-menu.component.html'
 })
 
