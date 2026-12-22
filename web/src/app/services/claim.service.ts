@@ -1,20 +1,15 @@
 import { Injectable } from '@angular/core';
-import { forkJoin, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { UserApiService } from './user-api.service';
-import { HttpParams } from '@angular/common/http';
 
-export type ClaimedResouceType = 'hive' | 'apiary';
-
-export interface ClaimRequestDto {
-    code: string;
-}
+export type ClaimedResourceType = 'hive' | 'apiary';
 
 export interface ClaimRequestDto {
     code: string;
 }
 
 export interface ClaimedResourceDto {
-    type: ClaimedResouceType;
+    type: ClaimedResourceType;
     id: number;
     name: string;
 }
@@ -51,7 +46,7 @@ export class ClaimService extends UserApiService {
             );
         }
 
-        const body: ClaimRequestDto = { code }
+        const body: ClaimRequestDto = { code };
         return this.http
             .post<ClaimResponseDto>(url, body)
             .pipe(map((response) => this.toViewModel(response)));

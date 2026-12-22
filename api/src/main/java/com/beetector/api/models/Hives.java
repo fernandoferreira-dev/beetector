@@ -18,9 +18,10 @@ public class Hives {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int hiveId;
+    @Column(name = "hive_claim_code")
     private String hiveClaimCode;
     private int paymentId;
-    private int userId;
+    private Integer userId;
     private Integer apiaryId;
     private Integer gatewayId; 
     private String hiveName;

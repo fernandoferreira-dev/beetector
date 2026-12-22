@@ -33,12 +33,13 @@ create table addresses (
 
 create table apiaries (
     apiary_id int auto_increment primary key,
-    user_id int not null,
+    apiary_claim_code varchar(50) not null unique, -- codigo usado para ativar o apiario
+    user_id int null,
     apiary_name varchar(100) not null,
     apiary_lat decimal(9,6),
     apiary_lon decimal(9,6),
     apiary_created_at timestamp not null default current_timestamp,
-    foreign key (user_id) references users(user_id) on delete cascade
+    foreign key (user_id) references users(user_id) on delete set null
 );
 
 create table payments (
@@ -244,5 +245,43 @@ begin
     commit;
 
     select v_rows as claimed;            -- 1 = ativada, 0 = codigo invalido ou ja usado
+end//
+delimiter ;
+
+drop procedure if exists claim_apiary;
+
+delimiter //
+create procedure claim_apiary(
+    in p_user_id int,
+    in p_claim_code varchar(50)
+)
+begin
+    declare v_rows int default 0;
+    declare v_code varchar(50);
+
+    declare exit handler for sqlexception
+    begin
+        rollback;
+        resignal;
+    end;
+
+    set v_code = trim(p_claim_code);
+
+    if p_user_id is null or v_code is null or v_code = '' then
+        signal sqlstate '45000' set message_text = 'Dados de ativacao invalidos';
+    end if;
+
+    start transaction;
+
+        update apiaries
+           set user_id = p_user_id
+         where apiary_claim_code = v_code
+           and user_id is null;
+
+        set v_rows = row_count();
+
+    commit;
+
+    select v_rows as claimed;
 end//
 delimiter ;

@@ -21,7 +21,7 @@
             </button>
         </div>
 
-        <ng-container *ngIf="!loading && !errorMessage">
+        <ng-container *ngIf="!hiveLoading && !hiveError">
             <ng-container *ngIf="apiaries.length > 0; else noApiaries">
                 <article *ngFor="let apiary of apiaries; trackBy: trackApiary"
                     class="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm">
@@ -337,7 +337,6 @@
                                                     <div>
                                                         <dt class="text-xs font-medium text-slate-500">Bateria</dt>
                                                         <dd class="m-0 mt-1 text-sm text-slate-800">
-                                                            <!--Criar função para apiário depois--> <app-icon
                                                                 [icon]="getBatteryIcon(hive.batteryPercentage)"
                                                                 class="mr-2 h-4 w-4" />
                                                             {{ hiveData?.gatewayBatteryPct ?? '—' }}{{

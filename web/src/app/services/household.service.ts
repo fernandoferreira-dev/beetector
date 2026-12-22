@@ -88,6 +88,19 @@ export class HouseholdOrderAddressService extends UserApiService {
     private toViewModel({ addressId, addressLabel, ...rest }: HouseholdOrderAddressApiDto): HouseholdOrderAddressViewModel {
         return { ...rest, id: addressId, label: addressLabel };
     }
+
+    patchHouseholdOrderAdress(id: number, label: string, recipientName: string, addressLine1: string, postalCode: string, city: string, country: string, phone: string, isDefault: boolean): Observable<HouseholdOrderAddressViewModel> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para editar as moradas de entrega.');
+
+        const body = {label, recipientName, addressLine1, postalCode, city, country, phone, isDefault};
+
+        return this.http
+            .patch<HouseholdOrderAddressApiDto>(url, body)
+            .pipe(
+                map((item) => this.toViewModel(item))
+            );
+    }
 }
 
 //Billing
@@ -126,5 +139,18 @@ export class HouseholdBillingAddressService extends UserApiService {
 
     private toViewModel({ addressId, ...rest }: HouseholdBillingAddressApiDto): HouseholdBillingAddressViewModel {
         return { ...rest, id: addressId };
+    }
+
+    patchHouseholdBillingAdress(id: number, billingName: string, billingNif: string, addressLine1: string, postalCode: string, city: string, country: string, phone: string): Observable<HouseholdBillingAddressViewModel> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para editar as moradas de faturação.');
+
+        const body = {billingName, billingNif, addressLine1, postalCode, city, country, phone};
+
+        return this.http
+            .patch<HouseholdBillingAddressApiDto>(url, body)
+            .pipe(
+                map((item) => this.toViewModel(item))
+            );
     }
 }

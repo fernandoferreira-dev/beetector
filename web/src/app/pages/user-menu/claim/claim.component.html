@@ -64,32 +64,16 @@
             {{ successResult.message || 'Código ativado com sucesso!' }}
           </p>
 
-          @if (successResult.apiaries?.length) {
+          @if (successResult.resources.length) {
             <div>
               <h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Apiários adicionados:
+                Recursos adicionados:
               </h4>
               <ul class="space-y-1.5">
-                @for (apiary of successResult.apiaries; track apiary.apiaryId) {
+                @for (resource of successResult.resources; track resource.type + '-' + resource.id) {
                   <li class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-medium text-slate-900">
                     <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500"></span>
-                    {{ apiary.apiaryName || 'Apiário #' + apiary.apiaryId }}
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-
-          @if (successResult.hives?.length) {
-            <div>
-              <h4 class="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Colmeias adicionadas:
-              </h4>
-              <ul class="space-y-1.5">
-                @for (hives of successResult.hives; track hives.hiveId) {
-                  <li class="flex items-center gap-2 rounded-lg border border-amber-200 bg-[#F7EEDC] px-3 py-2 font-medium text-slate-900">
-                    <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-500"></span>
-                    {{ hives.hiveName || 'Colmeia #' + hives.hiveId }}
+                    {{ resource.name || (resource.type === 'apiary' ? 'Apiário #' : 'Colmeia #') + resource.id }}
                   </li>
                 }
               </ul>

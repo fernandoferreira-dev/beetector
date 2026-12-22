@@ -9,22 +9,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { icons } from '../../../icons';
 
 
-export interface CLaimedHive {
-  hiveId: number;
-  hiveName: string | null;
-  hiveClaimCode: string;
-  apiaryId: number | null;
-}
-
-export interface CLaimedApiary {
-  apiaryId: number;
-  apiaryName?: string;
+export interface ClaimedResource {
+  type: 'hive' | 'apiary';
+  id: number;
+  name: string;
 }
 
 export interface ClaimResponse {
   message?: string;
-  hives?: CLaimedHive[];
-  apiaries?: CLaimedApiary[];
+  resources: ClaimedResource[];
 }
 
 @Component({
