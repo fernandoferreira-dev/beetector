@@ -17,6 +17,7 @@ public interface HiveRepository extends JpaRepository<Hives, Long> {
     Page<HiveResponse> findByUserIdAndFavoriteTrueOrderByHiveIdAsc(int userId, Pageable pageable);
 
     Optional<Hives> findByC6Id(String c6Id);
+    Optional<Hives> findByHiveClaimCodeIgnoreCase(String hiveClaimCode);
 
     List<Hives> findByUserIdAndApiaryIdIn(
         Integer userId,

@@ -11,4 +11,5 @@ public interface ApiaryRepository extends JpaRepository<Apiaries, Integer> {
     Page<Apiaries> findByUserIdOrderByApiaryNameAsc(Integer userId, Pageable pageable);
 
     Optional<Apiaries> findByApiaryIdAndUserId(Integer apiaryId, Integer userId);
+    Optional<Apiaries> findByApiaryClaimCodeIgnoreCase(String apiaryClaimCode);
 }

@@ -36,4 +36,16 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body("A password atual está incorreta.");
     }
+
+    @ExceptionHandler(ClaimCodeNotFoundException.class)
+    private ResponseEntity<String> claimCodeNotFoundHandler(ClaimCodeNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Nenhum recurso corresponde ao código fornecido.");
+    }
+
+    @ExceptionHandler(ClaimCodeAlreadyUsedException.class)
+    private ResponseEntity<String> claimCodeAlreadyUsedHandler(ClaimCodeAlreadyUsedException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Este código já foi utilizado.");
+    }
 }

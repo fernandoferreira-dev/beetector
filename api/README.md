@@ -43,6 +43,7 @@ All routes below have the `/api` prefix (controllers implementing `ApiController
 | PATCH | `/users/{userId}/password` | owner or admin |
 | GET | `/users/{userId}/hives`, `/hives/favourites` | owner or admin |
 | GET | `/users/{userId}/apiaries` | owner or admin |
+| POST | `/users/{userId}/claims` | owner or admin (body: `{"code":"..."}`) |
 | GET | `/users/{userId}/orders` | owner or admin |
 | GET | `/users/{userId}/billings` | owner or admin |
 | GET | `/users/{userId}/hives/{hiveId}/readings` | owner or admin (`from`, `to` in ISO date-time) |

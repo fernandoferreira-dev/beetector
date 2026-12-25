@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
+/** Persistence entity for an apiary and its ownership and claim code. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -16,6 +17,8 @@ public class Apiaries {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer apiaryId;
+    @Column(name = "apiary_claim_code")
+    private String apiaryClaimCode;
     private Integer userId;
     private String apiaryName;
     private BigDecimal apiaryLat;
