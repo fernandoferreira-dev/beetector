@@ -7,6 +7,8 @@ import com.beetector.api.dtos.request.PatchUserRequest;
 import com.beetector.api.dtos.request.UpdateUserRequest;
 import com.beetector.api.dtos.response.UserResponse;
 import com.beetector.api.services.UserService;
+import com.beetector.api.services.BillingService;
+import com.beetector.api.dtos.response.BillingAddressResponse;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +25,11 @@ public class UserController implements ApiController {
         "hasRole('ADMIN') or #userId == T(java.lang.Integer).parseInt(authentication.name)";
 
     private final UserService userService;
+    private final BillingService billingService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, BillingService billingService) {
         this.userService = userService;
+        this.billingService = billingService;
     }
 
     @GetMapping
@@ -59,5 +63,14 @@ public class UserController implements ApiController {
     ) {
         userService.changePassword(userId, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{userId}/billings")
+    @PreAuthorize(OWNER_OR_ADMIN)
+    public ResponseEntity<List<BillingAddressResponse>> getUserBillings(
+        @PathVariable("userId") int userId,
+        Pageable pageable
+    ) {
+        return PagedResponse.of(billingService.getUserBillings(userId, pageable));
     }
 }
