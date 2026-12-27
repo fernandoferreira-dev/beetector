@@ -48,4 +48,18 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body("Este código já foi utilizado.");
     }
+
+    /** Maps a missing address to HTTP 404. */
+    @ExceptionHandler(AddressNotFoundException.class)
+    private ResponseEntity<String> addressNotFoundHandler(AddressNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Address not found with id: " + exception.getMessage());
+    }
+
+    /** Maps a missing billing e-mail to HTTP 404. */
+    @ExceptionHandler(BillingEmailNotFoundException.class)
+    private ResponseEntity<String> billingEmailNotFoundHandler(BillingEmailNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("Billing e-mail not found with id: " + exception.getMessage());
+    }
 }

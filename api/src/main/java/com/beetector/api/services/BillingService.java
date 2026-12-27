@@ -1,51 +1,79 @@
 package com.beetector.api.services;
 
-import com.beetector.api.dtos.response.BillingAddressResponse;
+import com.beetector.api.dtos.response.BillingEmailResponse;
+import com.beetector.api.exceptions.BillingEmailNotFoundException;
 import com.beetector.api.exceptions.UserNotFoundException;
-import com.beetector.api.models.Addresses;
-import com.beetector.api.models.Users;
-import com.beetector.api.repositories.AddressRepository;
+import com.beetector.api.models.BillingEmails;
+import com.beetector.api.repositories.BillingEmailRepository;
 import com.beetector.api.repositories.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
-/** Provides user-scoped billing address and e-mail queries. */
+/** Provides user-scoped billing e-mail queries. */
 @Service
 public class BillingService {
 
-    private final AddressRepository addressRepository;
+    private final BillingEmailRepository billingEmailRepository;
     private final UserRepository userRepository;
 
-    public BillingService(AddressRepository addressRepository, UserRepository userRepository) {
-        this.addressRepository = addressRepository;
+    public BillingService(BillingEmailRepository billingEmailRepository, UserRepository userRepository) {
+        this.billingEmailRepository = billingEmailRepository;
         this.userRepository = userRepository;
     }
 
     /**
-     * Returns one page of a user's billing addresses, newest first, each tagged with the user's
-     * billing e-mail (falls back to the account e-mail when no billing e-mail is set).
+     * Returns one page of a user's billing e-mails, newest first.
      * @param userId identifier of the user
      * @param pageable requested page and size
-     * @return billing address responses ordered by address identifier descending
+     * @return billing e-mail responses
      * @throws UserNotFoundException if the user does not exist
      */
-    public Page<BillingAddressResponse> getUserBillings(Integer userId, Pageable pageable) {
-        Users user = userRepository.findById(userId)
-            .orElseThrow(() -> new UserNotFoundException(String.valueOf(userId)));
+    public Page<BillingEmailResponse> getUserBillings(Integer userId, Pageable pageable) {
+        if (!userRepository.existsByUserId(userId)) {
+            throw new UserNotFoundException(String.valueOf(userId));
+        }
 
-        String billingEmail = resolveBillingEmail(user);
-
-        return addressRepository.findByUserIdOrderByAddressIdDesc(userId, pageable)
-            .map(address -> BillingAddressResponse.fromEntity(address, billingEmail));
+        return billingEmailRepository
+            .findByUserIdOrderByEmailIdDesc(userId, pageable)
+            .map(BillingEmailResponse::fromEntity);
     }
 
-    private String resolveBillingEmail(Users user) {
-        String billingEmail = user.getBillingEmail();
-        if (StringUtils.hasText(billingEmail)) {
-            return billingEmail;
+    /**
+     * Creates a billing e-mail for a user.
+     * @param userId identifier of the user
+     * @param email billing e-mail address
+     * @return the created billing e-mail response
+     * @throws UserNotFoundException if the user does not exist
+     */
+    public BillingEmailResponse createBillingEmail(Integer userId, String email) {
+        if (!userRepository.existsByUserId(userId)) {
+            throw new UserNotFoundException(String.valueOf(userId));
         }
-        return user.getUserEmail();
+
+        BillingEmails billingEmail = new BillingEmails(null, userId, email);
+        return BillingEmailResponse.fromEntity(billingEmailRepository.save(billingEmail));
+    }
+
+    /**
+     * Deletes a billing e-mail of a user, ensuring ownership.
+     * @param userId identifier of the user
+     * @param emailId identifier of the billing e-mail
+     * @throws UserNotFoundException if the user does not exist
+     * @throws BillingEmailNotFoundException if the billing e-mail does not exist or does not belong to the user
+     */
+    public void deleteBillingEmail(Integer userId, Integer emailId) {
+        if (!userRepository.existsByUserId(userId)) {
+            throw new UserNotFoundException(String.valueOf(userId));
+        }
+
+        BillingEmails email = billingEmailRepository.findById(emailId)
+            .orElseThrow(() -> new BillingEmailNotFoundException(String.valueOf(emailId)));
+
+        if (!email.getUserId().equals(userId)) {
+            throw new BillingEmailNotFoundException(String.valueOf(emailId));
+        }
+
+        billingEmailRepository.delete(email);
     }
 }

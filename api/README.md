@@ -46,12 +46,19 @@ All routes below have the `/api` prefix (controllers implementing `ApiController
 | POST | `/users/{userId}/claims` | owner or admin (body: `{"code":"..."}`) |
 | GET | `/users/{userId}/orders` | owner or admin |
 | GET | `/users/{userId}/billings` | owner or admin |
+| POST | `/users/{userId}/billings` | owner or admin |
+| DELETE | `/users/{userId}/billings/{id}` | owner or admin |
+| GET | `/users/{userId}/addresses?type=shipping|billing` | owner or admin |
+| POST | `/users/{userId}/addresses` | owner or admin |
+| DELETE | `/users/{userId}/addresses/{id}` | owner or admin |
 | GET | `/users/{userId}/hives/{hiveId}/readings` | owner or admin (`from`, `to` in ISO date-time) |
 | GET | `/users/{userId}/hives/{hiveId}/readings/latest` | owner or admin |
 | GET | `/users/{userId}/hives/{hiveId}/events` | owner or admin (`unread=true` filters unread events) |
 | GET | `/users/{userId}/hives/{hiveId}/events/unread-count` | owner or admin |
 | PATCH | `/users/{userId}/hives/{hiveId}/events/{eventId}` | owner or admin |
 | GET | `/users/{userId}/events/unread-count` | owner or admin (total across all hives) |
+| GET, POST | `/users/{userId}/hives/{hiveId}/inspections` | owner or admin (the list omits `note`) |
+| GET, PUT | `/users/{userId}/hives/{hiveId}/inspections/{inspectionId}` | owner or admin (includes `note`) |
 
 List endpoints are paged (`page`, `size`, max 20) and return the total in the `X-Total-Count` header.
 
