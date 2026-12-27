@@ -89,17 +89,15 @@ export class HouseholdOrderAddressService extends UserApiService {
         return { ...rest, id: addressId, label: addressLabel };
     }
 
-    patchHouseholdOrderAdress(id: number, label: string, recipientName: string, addressLine1: string, postalCode: string, city: string, country: string, phone: string, isDefault: boolean): Observable<HouseholdOrderAddressViewModel> {
+    patchHouseholdOrderAddress(id: number, label: string | null, recipientName: string, addressLine1: string, postalCode: string, city: string, country: string, phone: string | null, isDefault: boolean): Observable<HouseholdOrderAddressViewModel> {
         const url = this.getUrl();
         if (!url) return this.notAuthenticated('É necessário iniciar sessão para editar as moradas de entrega.');
 
-        const body = {label, recipientName, addressLine1, postalCode, city, country, phone, isDefault};
+        const body = { addressLabel: label, recipientName, addressLine1, postalCode, city, country, phone, isDefault };
 
         return this.http
-            .patch<HouseholdOrderAddressApiDto>(url, body)
-            .pipe(
-                map((item) => this.toViewModel(item))
-            );
+            .patch<HouseholdOrderAddressApiDto>(`${url}/${id}`, body)
+            .pipe(map((item) => this.toViewModel(item)));
     }
 }
 
@@ -141,16 +139,14 @@ export class HouseholdBillingAddressService extends UserApiService {
         return { ...rest, id: addressId };
     }
 
-    patchHouseholdBillingAdress(id: number, billingName: string, billingNif: string, addressLine1: string, postalCode: string, city: string, country: string, phone: string): Observable<HouseholdBillingAddressViewModel> {
+    patchHouseholdBillingAddress(id: number, billingName: string | null, billingNif: string | null, addressLine1: string, postalCode: string, city: string, country: string, phone: string | null): Observable<HouseholdBillingAddressViewModel> {
         const url = this.getUrl();
         if (!url) return this.notAuthenticated('É necessário iniciar sessão para editar as moradas de faturação.');
 
-        const body = {billingName, billingNif, addressLine1, postalCode, city, country, phone};
+        const body = { billingName, billingNif, addressLine1, postalCode, city, country, phone };
 
         return this.http
-            .patch<HouseholdBillingAddressApiDto>(url, body)
-            .pipe(
-                map((item) => this.toViewModel(item))
-            );
+            .patch<HouseholdBillingAddressApiDto>(`${url}/${id}`, body)
+            .pipe(map((item) => this.toViewModel(item)));
     }
 }

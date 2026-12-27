@@ -3,22 +3,10 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '../../../icon.component';
-import { ClaimService } from '../../../services/claim.service';
-import { finalize, Observable } from 'rxjs';
+import { ClaimResultViewModel, ClaimService } from '../../../services/claim.service';
+import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { icons } from '../../../icons';
-
-
-export interface ClaimedResource {
-  type: 'hive' | 'apiary';
-  id: number;
-  name: string;
-}
-
-export interface ClaimResponse {
-  message?: string;
-  resources: ClaimedResource[];
-}
 
 @Component({
   selector: 'app-claim',
@@ -26,7 +14,6 @@ export interface ClaimResponse {
   imports: [IconComponent, FormsModule, CommonModule],
   templateUrl: './claim.component.html'
 })
-
 export class ClaimComponent {
   readonly icons = icons;
   private readonly claimService = inject(ClaimService);
@@ -36,15 +23,16 @@ export class ClaimComponent {
 
   isSubmitting = false;
   errorMessage: string | null = null;
-  successResult: ClaimResponse | null = null;
+  successResult: ClaimResultViewModel | null = null;
 
   onSubmit(): void {
     if (this.isSubmitting) {
       return;
     }
 
-    const trimmedCode = this.claimCode.trim();
-    if (!trimmedCode) {
+    // O CSS "uppercase" só muda o aspeto, por isso o valor é convertido aqui.
+    const code = this.claimCode.trim().toUpperCase();
+    if (!code) {
       return;
     }
 
@@ -52,12 +40,8 @@ export class ClaimComponent {
     this.errorMessage = null;
     this.successResult = null;
 
-    const redeemClaimService = this.claimService as ClaimService & {
-      redeemCode(code: string): Observable<ClaimResponse>;
-    };
-
-    redeemClaimService
-      .redeemCode(trimmedCode)
+    this.claimService
+      .redeemCode(code)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
@@ -65,7 +49,7 @@ export class ClaimComponent {
         })
       )
       .subscribe({
-        next: (response: ClaimResponse) => {
+        next: (response) => {
           this.successResult = response;
           this.claimCode = '';
         },
@@ -82,7 +66,7 @@ export class ClaimComponent {
     }
 
     if (err.status === 404) {
-      this.errorMessage = 'Nenhum colmeia ou apiário corresponde a este código.';
+      this.errorMessage = 'Nenhuma colmeia ou apiário corresponde a este código.';
       return;
     }
 

@@ -14,41 +14,48 @@
       @if (billingEmailloading) {
       <p class="m-0 text-sm text-gray-600" role="status">A carregar os emails de faturação...</p>
       } @else if (billingEmailerrorMessage) {
-      <p class="m-0 text-sm text-red-600" role="alert">{{ billingEmailerrorMessage }}</p>
+      <div class="text-sm text-red-600" role="alert">
+        <p class="m-0">{{ billingEmailerrorMessage }}</p>
+        <button type="button" (click)="loadBillingEmails()" class="mt-2 font-semibold underline">
+          Tentar novamente
+        </button>
+      </div>
       } @else if (billings.length === 0) {
       <p class="m-0 text-sm text-gray-600">Ainda não existem emails de faturação associados.</p>
       } @else {
       @for (billing of billings; track trackOrder($index, billing)) {
       <div class="flex items-center justify-between gap-4 rounded-lg bg-gray-100 p-4">
         <p class="m-0 break-all text-sm font-medium text-gray-900">{{ billing.billingEmail }}</p>
-        <button type="button" (click)="deleteBillingEmail(billing)"
-          class="shrink-0 text-xs font-semibold text-red-500 underline transition-colors hover:text-red-600"
-          [attr.aria-label]="'Eliminar email ' + billing.billingEmail">
-          Eliminar
-        </button>
+        <div class="flex shrink-0 gap-3">
+          <button type="button" (click)="openEditBillingEmail(billing)" aria-haspopup="dialog"
+            class="text-xs font-semibold text-gray-700 underline transition-colors hover:text-gray-900"
+            [attr.aria-label]="'Editar email ' + billing.billingEmail">
+            Editar
+          </button>
+          <button type="button" (click)="openDeleteBillingEmail(billing)" aria-haspopup="dialog"
+            class="text-xs font-semibold text-red-500 underline transition-colors hover:text-red-600"
+            [attr.aria-label]="'Eliminar email ' + billing.billingEmail">
+            Eliminar
+          </button>
+        </div>
       </div>
       }
       }
 
-      @if (billingEmailSubmitError && !billingEmailFormOpen) {
-      <p class="m-0 text-sm text-red-600" role="alert">{{ billingEmailSubmitError }}</p>
-      }
-
-      @if (!billingEmailFormOpen) {
-      <button type="button" (click)="openBillingEmailform()"
+      <button type="button" (click)="openBillingEmailform()" aria-haspopup="dialog"
         class="self-end py-1 text-xs font-bold tracking-wider text-red-500 underline transition-colors hover:text-red-600">
         Adicionar email de faturação
       </button>
-      } @else {
-      <dialog #billingDialog
-        class="fixed inset-0 z-50 m-0 flex h-screen w-screen max-h-none max-w-none items-center justify-center border-0 bg-transparent p-4 backdrop:bg-black/50 backdrop:backdrop-blur-[1px]"
-        aria-labelledby="billing-modal-title" (click)="closeBillingEmailform()"
-        (cancel)="handleBillingEmailDialogCancel($event)">
+
+      @if (billingEmailFormOpen) {
+      <div class="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+        role="dialog" aria-modal="true" aria-labelledby="billing-modal-title" tabindex="-1" appModal
+        (dismiss)="closeBillingEmailform()" (click)="closeBillingEmailform()">
         <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
           (click)="$event.stopPropagation()">
           <div class="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
             <h3 id="billing-modal-title" class="m-0 text-lg font-semibold text-gray-900">
-              Adicionar email de faturação
+              {{ selectedBilling ? 'Editar email de faturação' : 'Adicionar email de faturação' }}
             </h3>
             <button type="button" (click)="closeBillingEmailform()" [disabled]="billingEmailSubmitting"
               aria-label="Fechar janela"
@@ -59,7 +66,8 @@
 
           <form #billingForm="ngForm" class="flex w-full flex-col gap-3" (ngSubmit)="postBillingEmails()">
             <label for="billingEmail" class="text-sm font-medium text-gray-700">Email para envio de faturação</label>
-            <input id="billingEmail" name="billingEmail" type="email" [(ngModel)]="billingEmailForm.billingEmail"
+            <input id="billingEmail" data-autofocus name="billingEmail" type="email"
+              [(ngModel)]="billingEmailForm.billingEmail"
               class="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:border-red-500 focus:outline-none"
               autocomplete="email" required email>
 
@@ -74,13 +82,19 @@
               </button>
               <button type="submit" [disabled]="billingEmailSubmitting || billingForm.invalid"
                 class="rounded-lg bg-red-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60">
-                {{ billingEmailSubmitting ? 'A adicionar...' : 'Adicionar' }}
+                {{ billingEmailSubmitting ? 'A guardar...' : (selectedBilling ? 'Guardar' : 'Adicionar') }}
               </button>
             </div>
           </form>
         </div>
-      </dialog>
+      </div>
       }
     </div>
   </section>
+
+  @if (billingToDelete) {
+  <app-confirm-dialog title="Eliminar email de faturação"
+    [message]="'Tem a certeza que deseja eliminar o email “' + billingToDelete.billingEmail + '”?'" [busy]="deleting"
+    [error]="deleteError" (confirmed)="deleteBillingEmail()" (cancelled)="cancelDelete()" />
+  }
 </div>

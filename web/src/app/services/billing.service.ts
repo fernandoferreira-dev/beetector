@@ -52,4 +52,13 @@ export class BillingService extends UserApiService {
 
         return this.http.delete<void>(`${url}/${emailId}`);
     }
+
+    patchBillingEmail(emailId: number, email: NewBillingEmail): Observable<BillingViewModel> {
+        const url = this.getUrl();
+        if (!url) return this.notAuthenticated('É necessário iniciar sessão para gerir os emails de faturação.');
+
+        return this.http
+            .patch<BillingApiDto>(`${url}/${emailId}`, email)
+            .pipe(map((item) => this.toViewModel(item)));
+    }
 }

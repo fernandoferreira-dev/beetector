@@ -3,9 +3,11 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { IconifyIcon } from '@iconify/types';
+import { Subscription, catchError, EMPTY, exhaustMap, filter, timer, take } from 'rxjs';
 import { IconComponent } from '../../../icon.component';
 import { icons } from '../../../icons';
 import { HiveHistoryChartComponent } from './hive-history-chart.component';
+import { ModalDirective } from '../../../Modal.directive';
 import { ApiaryService, ApiaryViewModel, HiveViewModel, ReadingApiDto } from '../../../services/apiary.service';
 import { EventService, EventsViewModel } from '../../../services/event.service';
 import { InspectionService, InspectionsViewModel } from '../../../services/inspections.service';
@@ -13,7 +15,7 @@ import { InspectionService, InspectionsViewModel } from '../../../services/inspe
 @Component({
   selector: 'app-apiary',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, HiveHistoryChartComponent],
+  imports: [CommonModule, FormsModule, IconComponent, HiveHistoryChartComponent, ModalDirective],
   templateUrl: './apiary.component.html'
 })
 export class ApiaryComponent implements OnInit {
@@ -21,6 +23,7 @@ export class ApiaryComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly inspectionsService = inject(InspectionService);
   private readonly destroyRef = inject(DestroyRef);
+  private historySub?: Subscription;
 
   readonly icons = icons;
 
@@ -37,8 +40,84 @@ export class ApiaryComponent implements OnInit {
     longitude: null
   };
 
+  hiveLoading = false;
+  hiveError: string | null = null;
+  hiveFormOpen = false;
+  selectedHive: HiveViewModel | null = null;
+  hiveData: HiveViewModel | null = null;
+  activeHiveSection: 'telemetry' | 'events' | 'inspections' | 'observations' = 'telemetry';
+
+  eventLoading = false;
+  eventError: string | null = null;
+  eventActionError: string | null = null;
+  eventCountError: string | null = null;
+  eventUpdatingId: number | null = null;
+  eventUnreadOnly = false;
+  unreadEventCount: number | null = null;
+  EventsData: EventsViewModel[] = [];
+
+  InspectionData: InspectionsViewModel[] = [];
+  inspectionLoading = false;
+  inspectionError: string | null = null;
+  inspectionSubmitting = false;
+  inspectionFormOpen = false;
+  inspectionFormError: string | null = null;
+  inspectionForm: {
+    inspectedAt: string;
+    hasQueen: boolean | null;
+    invasionObserved: boolean | null;
+    note: string;
+  } = { inspectedAt: '', hasQueen: null, invasionObserved: null, note: '' };
+
+  historyRange: '24h' | '7d' | '30d' = '24h';
+  historyRanges = [
+    { key: '24h', label: '24 h', hours: 24 },
+    { key: '7d', label: '7 dias', hours: 24 * 7 },
+    { key: '30d', label: '30 dias', hours: 24 * 30 }
+  ] as const;
+  historyLoading = false;
+  historyError: string | null = null;
+  historyData: ReadingApiDto[] = [];
+
+  get observations(): InspectionsViewModel[] {
+    return this.InspectionData.filter((item) => item.note?.trim());
+  }
+
   ngOnInit(): void {
     this.loadApiaries();
+    this.startAutoRefresh();
+  }
+
+  private startAutoRefresh(): void {
+    timer(60_000, 60_000)
+      .pipe(
+        // Não atualiza com o separador escondido, a carregar ou a editar
+        filter(() => !document.hidden && !this.loading && !this.apiaryFormOpen),
+        // Não inicia um pedido enquanto o anterior não terminar
+        exhaustMap(() =>
+          this.apiaryService.getApiaries().pipe(catchError(() => EMPTY))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((data) => {
+        // ignora a resposta se entretanto começou a editar
+        if (this.apiaryFormOpen) return;
+
+        // mantém abertos os apiários que já estavam abertos
+        this.apiaries = data.map((apiary) => ({
+          ...apiary,
+          expanded: this.apiaries.find((a) => a.id === apiary.id)?.expanded ?? apiary.expanded
+        }));
+
+        // atualiza também o modal da colmeia, se estiver aberto
+        const hive = this.apiaries
+          .flatMap((a) => a.hives)
+          .find((h) => h.id === this.selectedHive?.id);
+        if (hive) {
+          this.selectedHive = hive;
+          this.hiveData = hive;
+        }
+      });
   }
 
   loadApiaries(): void {
@@ -69,36 +148,17 @@ export class ApiaryComponent implements OnInit {
     return hive.id;
   }
 
-  getBatteryIcon(percentage: number | null): IconifyIcon {
-    if (percentage === null) {
-      return icons.chargeBattery;
-    }
-
-    if (percentage >= 80 && percentage <= 100) {
-      return icons.fullBattery;
-    }
-
-    if (percentage >= 45 && percentage <= 79) {
-      return icons.highBattery;
-    }
-
-    if (percentage >= 15 && percentage <= 44) {
-      return icons.middleBattery;
-    }
-
-    if (percentage >= 1 && percentage <= 14) {
-      return icons.lowBattery;
-    }
-
-    if (percentage === 0) {
-      return icons.emptyBattery;
-    }
-
-    return icons.chargeBattery;
-  }
-
   trackEvent(_index: number, event: EventsViewModel): number {
     return event.eventId;
+  }
+
+  getBatteryIcon(percentage: number | null): IconifyIcon {
+    if (percentage === null || percentage < 0 || percentage > 100) return icons.chargeBattery;
+    if (percentage >= 80) return icons.fullBattery;
+    if (percentage >= 45) return icons.highBattery;
+    if (percentage >= 15) return icons.middleBattery;
+    if (percentage > 0) return icons.lowBattery;
+    return icons.emptyBattery;
   }
 
   toggleApiary(apiary: ApiaryViewModel): void {
@@ -107,17 +167,17 @@ export class ApiaryComponent implements OnInit {
 
   openApiaryForm(apiary: ApiaryViewModel): void {
     this.selectedApiary = apiary;
-    this.apiaryForm.name = apiary.name;
-    this.apiaryForm.latitude = apiary.latitude;
-    this.apiaryForm.longitude = apiary.longitude;
+    this.apiaryForm = {
+      name: apiary.name,
+      latitude: apiary.latitude,
+      longitude: apiary.longitude
+    };
     this.apiaryError = null;
     this.apiaryFormOpen = true;
   }
 
   closeApiaryForm(): void {
-    if (this.apiarySubmitting) {
-      return;
-    }
+    if (this.apiarySubmitting) return;
 
     this.apiaryError = null;
     this.apiaryFormOpen = false;
@@ -125,14 +185,19 @@ export class ApiaryComponent implements OnInit {
   }
 
   patchApiaries(): void {
-    if (this.apiarySubmitting) {
-      return;
-    }
+    if (this.apiarySubmitting) return;
 
     this.apiaryError = null;
 
-    if (!this.selectedApiary) {
+    const apiary = this.selectedApiary;
+    if (!apiary) {
       this.apiaryError = 'Não foi possível encontrar o apiário para atualizar.';
+      return;
+    }
+
+    const name = this.apiaryForm.name.trim();
+    if (!name) {
+      this.apiaryError = 'O nome do apiário é obrigatório.';
       return;
     }
 
@@ -147,15 +212,9 @@ export class ApiaryComponent implements OnInit {
       return;
     }
 
-    const apiary = this.selectedApiary;
     this.apiarySubmitting = true;
     this.apiaryService
-      .patchUserApiary(
-        apiary.id,
-        this.apiaryForm.name,
-        latitude,
-        longitude
-      )
+      .patchUserApiary(apiary.id, name, latitude, longitude)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updatedApiary) => {
@@ -175,42 +234,7 @@ export class ApiaryComponent implements OnInit {
       });
   }
 
-  hiveLoading = false;
-  hiveError: string | null = null;
-  hiveFormOpen = false;
-  selectedHive: HiveViewModel | null = null;
-  hiveData: HiveViewModel | null = null;
-  eventLoading = false;
-  eventError: string | null = null;
-  eventActionError: string | null = null;
-  eventCountError: string | null = null;
-  eventUpdatingId: number | null = null;
-  eventUnreadOnly = false;
-  unreadEventCount: number | null = null;
-  InspectionData: InspectionsViewModel[] = [];
-  EventsData: EventsViewModel[] = [];
-  inspectionLoading = false;
-  inspectionError: string | null = null;
-  inspectionSubmitting = false;
-  inspectionFormOpen = false;
-  inspectionFormError: string | null = null;
-  inspectionForm: {
-    inspectedAt: string;
-    hasQueen: boolean | null;
-    invasionObserved: boolean | null;
-    note: string;
-  } = {
-      inspectedAt: '',
-      hasQueen: null,
-      invasionObserved: null,
-      note: ''
-    };
-  activeHiveSection: 'telemetry' | 'events' | 'inspections' | 'observations' = 'telemetry';
-
   getHiveData(hive: HiveViewModel): void {
-    this.historyData = [];
-    this.historyLoading = false;
-    this.historyError = null;
     this.selectedHive = hive;
     this.hiveData = hive;
     this.unreadEventCount = null;
@@ -219,6 +243,8 @@ export class ApiaryComponent implements OnInit {
     this.hiveLoading = true;
     this.hiveError = null;
     this.activeHiveSection = 'telemetry';
+    this.loadHistory(hive);
+
     this.apiaryService
       .getHiveData(
         hive.id,
@@ -238,19 +264,13 @@ export class ApiaryComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.selectedHive = data;
           this.hiveData = data;
           this.hiveLoading = false;
         },
         error: (err: unknown) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.hiveError =
             err instanceof Error ? err.message : 'Erro ao carregar dados da colmeia.';
           this.hiveLoading = false;
@@ -262,11 +282,28 @@ export class ApiaryComponent implements OnInit {
     this.hiveFormOpen = true;
   }
 
+  /** Escape: fecha primeiro o formulário de inspeção, depois o modal. */
+  onHiveDismiss(): void {
+    if (this.inspectionSubmitting) return;
+
+    if (this.activeHiveSection === 'inspections' && this.inspectionFormOpen) {
+      this.closeInspectionForm();
+      return;
+    }
+
+    this.hiveFormClose();
+  }
+
   hiveFormClose(): void {
+    this.historySub?.unsubscribe();
+    this.historyData = [];
+    this.historyLoading = false;
+    this.historyError = null;
     this.hiveFormOpen = false;
     this.selectedHive = null;
     this.hiveData = null;
     this.hiveLoading = false;
+    this.hiveError = null;
     this.EventsData = [];
     this.eventLoading = false;
     this.eventError = null;
@@ -296,18 +333,12 @@ export class ApiaryComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.EventsData = data;
           this.eventLoading = false;
         },
         error: (err: unknown) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.EventsData = [];
           this.eventError =
             err instanceof Error ? err.message : 'Erro ao carregar eventos da colmeia.';
@@ -339,9 +370,7 @@ export class ApiaryComponent implements OnInit {
 
   markEventRead(event: EventsViewModel): void {
     const hiveId = this.selectedHive?.id;
-    if (hiveId === undefined || event.read || this.eventUpdatingId !== null) {
-      return;
-    }
+    if (hiveId === undefined || event.read || this.eventUpdatingId !== null) return;
 
     this.eventActionError = null;
     this.eventUpdatingId = event.eventId;
@@ -352,9 +381,7 @@ export class ApiaryComponent implements OnInit {
       .subscribe({
         next: (updatedEvent) => {
           this.loadUnreadEventCount(hiveId);
-          if (this.selectedHive?.id !== hiveId) {
-            return;
-          }
+          if (this.selectedHive?.id !== hiveId) return;
 
           this.EventsData = this.eventUnreadOnly
             ? this.EventsData.filter((item) => item.eventId !== updatedEvent.eventId)
@@ -364,10 +391,7 @@ export class ApiaryComponent implements OnInit {
           this.eventUpdatingId = null;
         },
         error: (err: unknown) => {
-          if (this.selectedHive?.id !== hiveId) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hiveId) return;
           this.eventActionError =
             err instanceof Error ? err.message : 'Não foi possível marcar o evento como lido.';
           this.eventUpdatingId = null;
@@ -375,30 +399,24 @@ export class ApiaryComponent implements OnInit {
       });
   }
 
-  getInspectData(hive: HiveViewModel): void {
+  getInspectData(hive: HiveViewModel, section: 'inspections' | 'observations' = 'inspections'): void {
     this.selectedHive = hive;
     this.InspectionData = [];
     this.inspectionLoading = true;
     this.inspectionError = null;
-    this.activeHiveSection = 'inspections';
+    this.activeHiveSection = section;
 
     this.inspectionsService
       .getInspectionData(hive.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.InspectionData = data;
           this.inspectionLoading = false;
         },
         error: (err: unknown) => {
-          if (this.selectedHive?.id !== hive.id) {
-            return;
-          }
-
+          if (this.selectedHive?.id !== hive.id) return;
           this.InspectionData = [];
           this.inspectionError =
             err instanceof Error ? err.message : 'Erro ao carregar inspeções da colmeia.';
@@ -407,41 +425,31 @@ export class ApiaryComponent implements OnInit {
       });
   }
 
+  getStatusLabel(status: string | null): string {
+    return this.getEventStateLabel(status === null ? null : Number(status));
+  }
+
   getEventStateLabel(stateCode: number | null): string {
     switch (stateCode) {
-      case 0:
-        return 'Sem sinal';
-      case 1:
-        return 'Calma';
-      case 2:
-        return 'Ativa';
-      case 3:
-        return 'Sem rainha';
-      case 4:
-        return 'Alarme';
-      default:
-        return 'Sem informação';
+      case 0: return 'Sem sinal';
+      case 1: return 'Calma';
+      case 2: return 'Ativa';
+      case 3: return 'Sem rainha';
+      case 4: return 'Alarme';
+      default: return 'Sem informação';
     }
   }
 
   getEventTitle(event: EventsViewModel): string {
     switch (event.eventType) {
-      case 'TEMPERATURE_HIGH':
-        return 'Temperatura alta';
-      case 'TEMPERATURE_LOW':
-        return 'Temperatura baixa';
-      case 'HUMIDITY_HIGH':
-        return 'Humidade alta';
-      case 'HUMIDITY_LOW':
-        return 'Humidade baixa';
-      case 'BEE_BALANCE_UP_75':
-        return 'Bee balance aumentou significativamente';
-      case 'BEE_BALANCE_DOWN_75':
-        return 'Bee balance diminuiu significativamente';
-      case 'STATE_CHANGED':
-        return this.getEventStateLabel(event.stateCode);
-      default:
-        return 'Evento';
+      case 'TEMPERATURE_HIGH': return 'Temperatura alta';
+      case 'TEMPERATURE_LOW': return 'Temperatura baixa';
+      case 'HUMIDITY_HIGH': return 'Humidade alta';
+      case 'HUMIDITY_LOW': return 'Humidade baixa';
+      case 'BEE_BALANCE_UP_75': return 'O saldo de abelhas aumentou significativamente';
+      case 'BEE_BALANCE_DOWN_75': return 'O saldo de abelhas diminuiu significativamente';
+      case 'STATE_CHANGED': return this.getEventStateLabel(event.stateCode);
+      default: return 'Evento';
     }
   }
 
@@ -457,9 +465,7 @@ export class ApiaryComponent implements OnInit {
   }
 
   closeInspectionForm(): void {
-    if (this.inspectionSubmitting) {
-      return;
-    }
+    if (this.inspectionSubmitting) return;
 
     this.inspectionFormOpen = false;
     this.inspectionFormError = null;
@@ -467,32 +473,24 @@ export class ApiaryComponent implements OnInit {
 
   addInspection(): void {
     const hive = this.selectedHive;
-    if (this.inspectionSubmitting || !hive) {
-      return;
-    }
+    if (this.inspectionSubmitting || !hive) return;
 
     this.inspectionFormError = null;
-    if (!this.inspectionForm.inspectedAt) {
+    const { inspectedAt, hasQueen, invasionObserved, note } = this.inspectionForm;
+
+    if (!inspectedAt) {
       this.inspectionFormError = 'Indique a data e hora da inspeção.';
       return;
     }
 
-    if (this.inspectionForm.hasQueen === null || this.inspectionForm.invasionObserved === null) {
+    if (hasQueen === null || invasionObserved === null) {
       this.inspectionFormError = 'Responda às duas perguntas da inspeção.';
       return;
     }
 
     this.inspectionSubmitting = true;
     this.inspectionsService
-      .postInspection(
-        {
-          inspectedAt: this.inspectionForm.inspectedAt,
-          hasQueen: this.inspectionForm.hasQueen,
-          invasionObserved: this.inspectionForm.invasionObserved,
-          note: this.inspectionForm.note.trim() || null
-        },
-        hive.id
-      )
+      .postInspection({ inspectedAt, hasQueen, invasionObserved, note: note.trim() || null }, hive.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (inspection) => {
@@ -516,25 +514,17 @@ export class ApiaryComponent implements OnInit {
     return now.toISOString().slice(0, 16);
   }
 
-  historyRange: '24h' | '7d' | '30d' = '24h';
-  historyRanges = [
-    { key: '24h', label: '24 h', hours: 24 },
-    { key: '7d', label: '7 dias', hours: 24 * 7 },
-    { key: '30d', label: '30 dias', hours: 24 * 30 }
-  ] as const;
-  historyLoading = false;
-  historyError: string | null = null;
-  historyData: ReadingApiDto[] = [];
-
   loadHistory(hive: HiveViewModel): void {
     const range = this.historyRanges.find(r => r.key === this.historyRange)!;
     const to = new Date();
     const from = new Date(to.getTime() - range.hours * 3_600_000);
 
+    this.historySub?.unsubscribe();
+    this.historyData = [];
     this.historyLoading = true;
     this.historyError = null;
 
-    this.apiaryService
+    this.historySub = this.apiaryService
       .getHiveReadings(hive.id, from, to)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -545,13 +535,13 @@ export class ApiaryComponent implements OnInit {
         },
         error: (err: unknown) => {
           if (this.selectedHive?.id !== hive.id) return;
-          this.historyData = [];
           this.historyError =
             err instanceof Error ? err.message : 'Erro ao carregar o histórico dos sensores.';
           this.historyLoading = false;
         }
       });
   }
+
   setHistoryRange(range: '24h' | '7d' | '30d', hive: HiveViewModel): void {
     this.historyRange = range;
     this.loadHistory(hive);

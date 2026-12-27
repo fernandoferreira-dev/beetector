@@ -9,7 +9,13 @@
       @if (loading) {
       <p class="m-0 text-sm text-gray-600" role="status">A carregar o histórico de encomendas...</p>
       } @else if (errorMessage) {
-      <p class="m-0 text-sm text-red-600" role="alert">{{ errorMessage }}</p>
+      <div class="text-sm text-red-600" role="alert">
+        <p class="m-0">{{ errorMessage }}</p>
+        <button type="button" (click)="loadOrders()"
+          class="mt-2 rounded-lg border border-red-300 px-3 py-1.5 font-medium hover:bg-red-50">
+          Tentar novamente
+        </button>
+      </div>
       } @else if (orders.length === 0) {
       <p class="m-0 text-sm text-gray-600">Ainda não existem encomendas.</p>
       } @else {
@@ -27,30 +33,31 @@
             Valor:
             <span class="font-bold text-red-600">{{ order.amount | number:'1.2-2' }} €</span>
           </p>
-          @if(order.orderStatus === 'Encomendado') {
-          <p class="m-0 font-semibold text-yellow-600">Estado: {{
-            order.orderStatus
-            }}</p>
+
+          @switch (order.orderStatus) {
+          @case ('Encomendado') {
+          <p class="m-0 font-semibold text-yellow-600">Estado: Encomendado</p>
           }
-          @else if(order.orderStatus === 'Preparado') {
-            <p class="m-0 font-semibold text-blue-600">Estado: {{
-            order.orderStatus
-            }}</p>
+          @case ('Preparado') {
+          <p class="m-0 font-semibold text-blue-600">Estado: Preparado</p>
           }
-          @else if(order.orderStatus === 'Enviado') {
-            <p class="m-0 font-semibold text-indigo-600">Estado: {{
-            order.orderStatus
-            }}</p>
+          @case ('Enviado') {
+          <p class="m-0 font-semibold text-indigo-600">Estado: Enviado</p>
           }
-          @else if(order.orderStatus === 'Entregue') {
-            <p class="m-0 font-semibold text-green-600">Estado: {{
-            order.orderStatus
-            }}</p>
+          @case ('Entregue') {
+          <p class="m-0 font-semibold text-green-600">Estado: Entregue</p>
           }
-          @else if(order.orderStatus === 'Cancelado') {
-            <p class="m-0 font-semibold text-red-600">Estado: {{
-            order.orderStatus
-            }}</p>
+          @case ('Cancelado') {
+          <p class="m-0 font-semibold text-red-600">Estado: Cancelado</p>
+          }
+          @default {
+          <p class="m-0 font-semibold text-gray-600">
+            Estado: Desconhecido
+            @if (order.orderStatus) {
+            <span class="font-normal">({{ order.orderStatus }})</span>
+            }
+          </p>
+          }
           }
 
           @if (order.trackingCode) {
