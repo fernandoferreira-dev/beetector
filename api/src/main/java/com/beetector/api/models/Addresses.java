@@ -35,4 +35,5 @@ public class Addresses {
     private String country;
     private String phone;
     private boolean isDefault;
+    private AddressType type;
 }

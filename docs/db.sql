@@ -23,6 +23,7 @@ create table addresses (
     city varchar(100) not null,
     country char(2) not null default 'PT',
     phone varchar(30) null,
+    address_type varchar(20) not null,                -- 'shipping' or 'billing'
     is_default boolean not null default false,
     -- garante no maximo UMA morada predefinida por utilizador
     default_flag tinyint generated always as (if(is_default, 1, null)) stored,
