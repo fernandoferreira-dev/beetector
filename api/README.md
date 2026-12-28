@@ -66,8 +66,9 @@ List endpoints are paged (`page`, `size`, max 20) and return the total in the `X
 
 1. TTN decodes the payload ([`ttn_decoder.js`](../hardware/Comunicação%20BLE-LoRa/ttn_decoder.js)) and calls `POST /api/webhook/uplink`.
 2. `UplinkService` finds the gateway by `dev_eui`, ignores duplicates (same gateway and `received_at`) and saves the uplink.
-3. For each hive in the payload (matched by `c6_id`) it saves a reading and creates an `Events` row when the state changes.
+3. For each registered hive in the payload (matched by `c6_id`) it saves a reading and creates events for state changes, temperature below 10 °C or above 38 °C, and humidity below 30% or above 80%. The limit values themselves are in range. Temperature and humidity events are created only when entering an out-of-range condition; consecutive out-of-range readings do not duplicate them, and returning to range does not create a recovery event.
 4. `ReadingsService` computes the daily balance with `BeeBalance` when readings are requested. See [the heuristic model](../docs/hive-flux-heuristic-model.md).
+5. The uplink processor also compares the current day's running bee balance with the previous day's final balance using `(today - yesterday) / abs(yesterday) * 100`. It records an increase/decrease event when the relative change crosses +75%/-75%; it can trigger again that day only after returning below the threshold and crossing again. No event is generated when the previous day's balance is zero or unavailable.
 
 ## Structure
 

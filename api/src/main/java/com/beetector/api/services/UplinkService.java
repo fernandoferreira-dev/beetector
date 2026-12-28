@@ -14,9 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
-/** Persists gateway uplinks, hive readings, and state-change events. */
+/** Persists gateway uplinks, hive readings, and generated events. */
 @Service
 public class UplinkService {
 
@@ -26,7 +30,13 @@ public class UplinkService {
     private final ReadingRepository readingRepository;
     private final EventService eventService;
 
-    public UplinkService(GatewayRepository gatewayRepository, UplinkRepository uplinkRepository, HiveRepository hiveRepository, ReadingRepository readingRepository, EventService eventService) {
+    public UplinkService(
+        GatewayRepository gatewayRepository,
+        UplinkRepository uplinkRepository,
+        HiveRepository hiveRepository,
+        ReadingRepository readingRepository,
+        EventService eventService
+    ) {
         this.gatewayRepository = gatewayRepository;
         this.uplinkRepository = uplinkRepository;
         this.hiveRepository = hiveRepository;
@@ -96,14 +106,60 @@ public class UplinkService {
             reading.setBatteryPct(h.batteryPct());
             readingRepository.save(reading);
 
-            // só estados diferentes de 1 (CALMA) geram evento
+            // Só estados diferentes de 1 (CALMA) geram eventos de estado.
             Integer previousState = previous == null ? null : previous.getStateCode();
             eventService.recordStateChange(hive.getHiveId(), previousState, h.stateLastCode(), receivedAt);
+            eventService.recordMeasurementEvents(hive.getHiveId(), previous, reading, receivedAt);
+            recordDailyBalanceEvent(hive.getHiveId(), reading);
 
             if (hive.getGatewayId() == null) hive.setGatewayId(gateway.getGatewayId());
             if (h.batteryPct() != null) hive.setBatteryPercentage(h.batteryPct());
             hiveRepository.save(hive);
         }
+    }
+
+    private void recordDailyBalanceEvent(int hiveId, Readings current) {
+        Instant currentAt = current.getReceivedAt().toInstant();
+        LocalDate currentDate = currentAt.atZone(BeeBalance.ZONE).toLocalDate();
+        LocalDate previousDate = currentDate.minusDays(1);
+        Instant previousDayStart = previousDate.atStartOfDay(BeeBalance.ZONE).toInstant();
+
+        List<Readings> readings = new ArrayList<>();
+        readingRepository.findFirstByHiveIdAndReceivedAtBeforeOrderByReceivedAtDesc(
+            hiveId,
+            Date.from(previousDayStart)
+        ).ifPresent(readings::add);
+        readings.addAll(readingRepository.findByHiveIdAndReceivedAtBetweenOrderByReceivedAtAsc(
+            hiveId,
+            Date.from(previousDayStart),
+            Date.from(currentAt)
+        ));
+
+        List<Integer> balances = BeeBalance.dailyBalances(readings);
+        Integer previousDayBalance = null;
+        Integer previousCurrentDayBalance = null;
+        Integer currentDayBalance = null;
+        for (int i = 0; i < readings.size(); i++) {
+            Readings reading = readings.get(i);
+            LocalDate readingDate = reading.getReceivedAt().toInstant().atZone(BeeBalance.ZONE).toLocalDate();
+            if (readingDate.equals(previousDate)) {
+                previousDayBalance = balances.get(i);
+            } else if (readingDate.equals(currentDate)) {
+                if (current.getReadingId().equals(reading.getReadingId())) {
+                    currentDayBalance = balances.get(i);
+                } else {
+                    previousCurrentDayBalance = balances.get(i);
+                }
+            }
+        }
+
+        eventService.recordDailyBalanceEvent(
+            hiveId,
+            previousDayBalance,
+            previousCurrentDayBalance,
+            currentDayBalance,
+            current.getReceivedAt()
+        );
     }
 
 
