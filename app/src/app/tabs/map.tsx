@@ -1,5 +1,3 @@
-// mover um apiário só altera no ecrã, não é guardado no backend.
-
 import HiveIcon from "@iconify-icons/mdi/beehive-outline";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
@@ -7,7 +5,11 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/utilities/AppIcon";
-import { Apiary, fetchApiaries } from "@/services/apiaryService";
+import {
+  Apiary,
+  fetchApiaries,
+  updateApiaryCoordinates,
+} from "@/services/apiaryService";
 import {
   getCurrentAccessToken,
   getCurrentUserId,
@@ -177,7 +179,26 @@ export default function MapScreen() {
     };
   }, [accessToken, reloadCount, userId]);
 
-  function moveApiary(apiaryId: number, latitude: number, longitude: number) {
+  async function moveApiary(
+    apiaryId: number,
+    latitude: number,
+    longitude: number,
+  ) {
+    if (userId === null || accessToken === null) {
+      setError("Inicia sessão para alterar os apiários.");
+      return;
+    }
+
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+    if (!apiUrl) {
+      setError("O URL da API não está configurado.");
+      return;
+    }
+
+    const previousApiary = apiaries.find(
+      (apiary) => apiary.apiaryId === apiaryId,
+    );
+
     setApiaries((current) =>
       current.map((apiary) =>
         apiary.apiaryId === apiaryId
@@ -185,7 +206,36 @@ export default function MapScreen() {
           : apiary,
       ),
     );
-    // todo: enviar as novas coordenadas para o backend
+    setError(null);
+
+    try {
+      const updatedApiary = await updateApiaryCoordinates(
+        apiUrl,
+        userId,
+        accessToken,
+        apiaryId,
+        latitude,
+        longitude,
+      );
+      setApiaries((current) =>
+        current.map((apiary) =>
+          apiary.apiaryId === apiaryId ? updatedApiary : apiary,
+        ),
+      );
+    } catch (updateError) {
+      if (previousApiary) {
+        setApiaries((current) =>
+          current.map((apiary) =>
+            apiary.apiaryId === apiaryId ? previousApiary : apiary,
+          ),
+        );
+      }
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Não foi possível guardar as coordenadas do apiário.",
+      );
+    }
   }
 
   return (

@@ -90,3 +90,37 @@ export async function fetchApiaries(
 
   return responseBody;
 }
+
+export async function updateApiaryCoordinates(
+  apiUrl: string,
+  userId: number,
+  accessToken: string,
+  apiaryId: number,
+  latitude: number,
+  longitude: number,
+): Promise<Apiary> {
+  const response = await fetch(
+    `${apiUrl}/api/users/${userId}/apiaries/${apiaryId}`,
+    {
+      method: "PATCH",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ latitude, longitude }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Não foi possível guardar as coordenadas do apiário. Código de estado HTTP: ${response.status}`,
+    );
+  }
+
+  const responseBody: unknown = await response.json();
+  if (!isApiary(responseBody)) {
+    throw new Error("A API devolveu um apiário inválido.");
+  }
+
+  return responseBody;
+}
