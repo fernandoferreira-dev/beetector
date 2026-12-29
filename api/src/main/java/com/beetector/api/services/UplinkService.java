@@ -14,15 +14,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.LocalTime;
 import java.util.Date;
 import java.util.List;
 
 /** Persists gateway uplinks, hive readings, and generated events. */
 @Service
 public class UplinkService {
+
+    /** Time after which the heuristic model no longer changes the daily balance. */
+    private static final LocalTime DAY_CLOSE = LocalTime.of(20, 0);
 
     private final GatewayRepository gatewayRepository;
     private final UplinkRepository uplinkRepository;
@@ -84,7 +85,7 @@ public class UplinkService {
         }
         uplink = uplinkRepository.save(uplink);
 
-        for (var    h : payload.hives()) {
+        for (var h : payload.hives()) {
             Hives hive = hiveRepository.findByC6Id(h.hiveId()).orElse(null);
             if (hive == null) continue; // colmeia que ainda não está registada
 
@@ -109,7 +110,7 @@ public class UplinkService {
             // Só estados diferentes de 1 (CALMA) geram eventos de estado.
             Integer previousState = previous == null ? null : previous.getStateCode();
             eventService.recordStateChange(hive.getHiveId(), previousState, h.stateLastCode(), receivedAt);
-            eventService.recordMeasurementEvents(hive.getHiveId(), previous, reading, receivedAt);
+            eventService.recordMeasurementEvents(hive.getHiveId(), reading, receivedAt);
             recordDailyBalanceEvent(hive.getHiveId(), reading);
 
             if (hive.getGatewayId() == null) hive.setGatewayId(gateway.getGatewayId());
@@ -118,49 +119,34 @@ public class UplinkService {
         }
     }
 
+    /** Compares today with yesterday, once, on the first reading at or after the day close. */
     private void recordDailyBalanceEvent(int hiveId, Readings current) {
-        Instant currentAt = current.getReceivedAt().toInstant();
-        LocalDate currentDate = currentAt.atZone(BeeBalance.ZONE).toLocalDate();
-        LocalDate previousDate = currentDate.minusDays(1);
-        Instant previousDayStart = previousDate.atStartOfDay(BeeBalance.ZONE).toInstant();
+        var today = current.getReceivedAt().toInstant().atZone(BeeBalance.ZONE).toLocalDate();
+        Date todayStart = Date.from(today.atStartOfDay(BeeBalance.ZONE).toInstant());
+        Date yesterdayStart = Date.from(today.minusDays(1).atStartOfDay(BeeBalance.ZONE).toInstant());
+        Date close = Date.from(today.atTime(DAY_CLOSE).atZone(BeeBalance.ZONE).toInstant());
+        if (current.getReceivedAt().before(close)) return;
 
-        List<Readings> readings = new ArrayList<>();
-        readingRepository.findFirstByHiveIdAndReceivedAtBeforeOrderByReceivedAtDesc(
-            hiveId,
-            Date.from(previousDayStart)
-        ).ifPresent(readings::add);
-        readings.addAll(readingRepository.findByHiveIdAndReceivedAtBetweenOrderByReceivedAtAsc(
-            hiveId,
-            Date.from(previousDayStart),
-            Date.from(currentAt)
-        ));
+        List<Readings> readings = readingRepository.findByHiveIdAndReceivedAtBetweenOrderByReceivedAtAsc(
+            hiveId, yesterdayStart, current.getReceivedAt());
 
-        List<Integer> balances = BeeBalance.dailyBalances(readings);
-        Integer previousDayBalance = null;
-        Integer previousCurrentDayBalance = null;
-        Integer currentDayBalance = null;
-        for (int i = 0; i < readings.size(); i++) {
-            Readings reading = readings.get(i);
-            LocalDate readingDate = reading.getReceivedAt().toInstant().atZone(BeeBalance.ZONE).toLocalDate();
-            if (readingDate.equals(previousDate)) {
-                previousDayBalance = balances.get(i);
-            } else if (readingDate.equals(currentDate)) {
-                if (current.getReadingId().equals(reading.getReadingId())) {
-                    currentDayBalance = balances.get(i);
-                } else {
-                    previousCurrentDayBalance = balances.get(i);
-                }
-            }
-        }
+        boolean alreadyClosed = readings.stream().anyMatch(r ->
+            !r.getReadingId().equals(current.getReadingId()) && !r.getReceivedAt().before(close));
+        if (alreadyClosed) return;
+
+        var yesterdayReadings = readings.stream().filter(r -> r.getReceivedAt().before(todayStart)).toList();
+        var todayReadings = readings.stream().filter(r -> !r.getReceivedAt().before(todayStart)).toList();
+        if (!hasCounts(yesterdayReadings) || !hasCounts(todayReadings)) return;
 
         eventService.recordDailyBalanceEvent(
             hiveId,
-            previousDayBalance,
-            previousCurrentDayBalance,
-            currentDayBalance,
+            BeeBalance.dailyBalances(yesterdayReadings).getLast(),
+            BeeBalance.dailyBalances(todayReadings).getLast(),
             current.getReceivedAt()
         );
     }
 
-
+    private static boolean hasCounts(List<Readings> readings) {
+        return readings.stream().filter(r -> r.getBeeCount() != null).count() >= 2;
+    }
 }

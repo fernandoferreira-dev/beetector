@@ -6,6 +6,7 @@ import com.beetector.api.models.Events;
 import com.beetector.api.models.Readings;
 import com.beetector.api.repositories.EventRepository;
 import com.beetector.api.repositories.HiveRepository;
+import com.beetector.api.repositories.ReadingRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Date;
+import java.util.List;
 
 /** Records hive events and provides event queries for hives owned by a user. */
 @Service
@@ -23,18 +25,28 @@ public class EventService {
 
     /** State code 1 (CALMA): the only state that does not generate an event. */
     private static final int STATE_CALMA = 1;
-    private static final BigDecimal TEMPERATURE_LOW = BigDecimal.valueOf(10);
-    private static final BigDecimal TEMPERATURE_HIGH = BigDecimal.valueOf(38);
-    private static final BigDecimal HUMIDITY_LOW = BigDecimal.valueOf(30);
-    private static final BigDecimal HUMIDITY_HIGH = BigDecimal.valueOf(80);
+
+    private static final double TEMPERATURE_LOW = 10;
+    private static final double TEMPERATURE_HIGH = 38;
+    private static final double TEMPERATURE_MARGIN = 1;
+    private static final double HUMIDITY_LOW = 30;
+    private static final double HUMIDITY_HIGH = 80;
+    private static final double HUMIDITY_MARGIN = 3;
     private static final BigDecimal BALANCE_CHANGE_THRESHOLD = BigDecimal.valueOf(75);
+    private static final int BALANCE_MIN_DIFFERENCE = 20;
 
     private final EventRepository eventRepository;
     private final HiveRepository hiveRepository;
+    private final ReadingRepository readingRepository;
 
-    public EventService(EventRepository eventRepository, HiveRepository hiveRepository) {
+    public EventService(
+        EventRepository eventRepository,
+        HiveRepository hiveRepository,
+        ReadingRepository readingRepository
+    ) {
         this.eventRepository = eventRepository;
         this.hiveRepository = hiveRepository;
+        this.readingRepository = readingRepository;
     }
 
     /**
@@ -51,157 +63,103 @@ public class EventService {
             return;
         }
 
-        Events event = new Events();
-        event.setHiveId(hiveId);
-        event.setEventType(EventType.STATE_CHANGED);
+        Events event = newEvent(hiveId, EventType.STATE_CHANGED, startedAt);
         event.setStateCode(newState);
         event.setPreviousState(previousState);
-        event.setStartedAt(startedAt);
         eventRepository.save(event);
     }
 
     /**
-     * Stores temperature and humidity events only when a reading enters an out-of-range condition.
+     * Stores temperature and humidity alerts. An alert is not repeated until the value recovers
+     * by a margin or the opposite limit is crossed.
      * @param hiveId hive that reported the measurements
-     * @param previous previous reading, or null if the hive had none
-     * @param current current reading
+     * @param current current reading, already saved
      * @param startedAt time the measurements were received
      */
-    public void recordMeasurementEvents(int hiveId, Readings previous, Readings current, Date startedAt) {
-        recordThresholdEvent(
-            hiveId,
-            previous == null ? null : previous.getTemperature(),
-            current.getTemperature(),
-            TEMPERATURE_LOW,
-            TEMPERATURE_HIGH,
-            EventType.TEMPERATURE_LOW,
-            EventType.TEMPERATURE_HIGH,
-            startedAt
-        );
-        recordThresholdEvent(
-            hiveId,
-            previous == null ? null : previous.getHumidityPct(),
-            current.getHumidityPct(),
-            HUMIDITY_LOW,
-            HUMIDITY_HIGH,
-            EventType.HUMIDITY_LOW,
-            EventType.HUMIDITY_HIGH,
-            startedAt
-        );
+    public void recordMeasurementEvents(int hiveId, Readings current, Date startedAt) {
+        Double temperature = current.getTemperature();
+        if (temperature != null && temperature > TEMPERATURE_HIGH) {
+            recordThreshold(hiveId, EventType.TEMPERATURE_HIGH, temperature, TEMPERATURE_HIGH, startedAt);
+        } else if (temperature != null && temperature < TEMPERATURE_LOW) {
+            recordThreshold(hiveId, EventType.TEMPERATURE_LOW, temperature, TEMPERATURE_LOW, startedAt);
+        }
+
+        Double humidity = current.getHumidityPct();
+        if (humidity != null && humidity > HUMIDITY_HIGH) {
+            recordThreshold(hiveId, EventType.HUMIDITY_HIGH, humidity, HUMIDITY_HIGH, startedAt);
+        } else if (humidity != null && humidity < HUMIDITY_LOW) {
+            recordThreshold(hiveId, EventType.HUMIDITY_LOW, humidity, HUMIDITY_LOW, startedAt);
+        }
     }
 
     /**
-     * Stores a bee-balance event when the current day's balance first differs from yesterday's by 75% or more.
+     * Stores an alert when two closed daily balances differ significantly.
      * @param hiveId hive whose balance changed
-     * @param previousDayBalance final balance from the previous day, or null if unavailable
-     * @param previousCurrentDayBalance balance from an earlier reading today, or null if this is the first
-     * @param currentDayBalance current daily balance
-     * @param startedAt time the reading was received
+     * @param previousDay final balance of the previous day
+     * @param currentDay final balance of the current day
+     * @param startedAt time the day was evaluated
      */
-    public void recordDailyBalanceEvent(
-        int hiveId,
-        Integer previousDayBalance,
-        Integer previousCurrentDayBalance,
-        Integer currentDayBalance,
-        Date startedAt
-    ) {
-        if (previousDayBalance == null || previousDayBalance == 0 || currentDayBalance == null) {
+    public void recordDailyBalanceEvent(int hiveId, int previousDay, int currentDay, Date startedAt) {
+        if (previousDay == 0 || Math.abs(currentDay - previousDay) < BALANCE_MIN_DIFFERENCE) {
             return;
         }
 
-        BigDecimal reference = BigDecimal.valueOf(previousDayBalance);
-        BigDecimal observed = BigDecimal.valueOf(currentDayBalance);
-        BigDecimal changePercent = observed.subtract(reference)
+        BigDecimal reference = BigDecimal.valueOf(previousDay);
+        BigDecimal observed = BigDecimal.valueOf(currentDay);
+        BigDecimal change = observed.subtract(reference)
             .multiply(BigDecimal.valueOf(100))
             .divide(reference.abs(), 2, RoundingMode.HALF_UP);
-        EventType currentType = balanceEventType(changePercent);
-        if (currentType == null
-            || balanceEventTypeFor(previousDayBalance, previousCurrentDayBalance) != null) {
+        if (change.abs().compareTo(BALANCE_CHANGE_THRESHOLD) < 0) {
             return;
         }
 
-        Events event = new Events();
-        event.setHiveId(hiveId);
-        event.setEventType(currentType);
-        event.setStateCode(0);
-        event.setStartedAt(startedAt);
+        EventType type = change.signum() > 0 ? EventType.BEE_BALANCE_UP_75 : EventType.BEE_BALANCE_DOWN_75;
+        Events event = newEvent(hiveId, type, startedAt);
         event.setReferenceValue(reference);
         event.setObservedValue(observed);
         event.setThresholdValue(BALANCE_CHANGE_THRESHOLD);
-        event.setChangePercent(changePercent);
+        event.setChangePercent(change);
         eventRepository.save(event);
     }
 
-    private void recordThresholdEvent(
-        int hiveId,
-        Double previousValue,
-        Double currentValue,
-        BigDecimal lowThreshold,
-        BigDecimal highThreshold,
-        EventType lowType,
-        EventType highType,
-        Date startedAt
-    ) {
-        EventType previousType =
-            thresholdEventType(previousValue, lowThreshold, highThreshold, lowType, highType);
-        if (currentValue == null || previousType != null) {
+    private void recordThreshold(int hiveId, EventType type, double value, double limit, Date startedAt) {
+        List<EventType> group = type == EventType.TEMPERATURE_HIGH || type == EventType.TEMPERATURE_LOW
+            ? List.of(EventType.TEMPERATURE_HIGH, EventType.TEMPERATURE_LOW)
+            : List.of(EventType.HUMIDITY_HIGH, EventType.HUMIDITY_LOW);
+        Events last = eventRepository
+            .findFirstByHiveIdAndEventTypeInOrderByStartedAtDesc(hiveId, group)
+            .orElse(null);
+        if (last != null && last.getEventType() == type && !recovered(hiveId, type, last.getStartedAt())) {
             return;
         }
 
-        EventType eventType = thresholdEventType(currentValue, lowThreshold, highThreshold, lowType, highType);
-        if (eventType == null) {
-            return;
-        }
+        Events event = newEvent(hiveId, type, startedAt);
+        event.setObservedValue(BigDecimal.valueOf(value));
+        event.setThresholdValue(BigDecimal.valueOf(limit));
+        eventRepository.save(event);
+    }
 
+    private boolean recovered(int hiveId, EventType type, Date since) {
+        return switch (type) {
+            case TEMPERATURE_HIGH -> readingRepository.existsByHiveIdAndReceivedAtAfterAndTemperatureLessThanEqual(
+                hiveId, since, TEMPERATURE_HIGH - TEMPERATURE_MARGIN);
+            case TEMPERATURE_LOW -> readingRepository.existsByHiveIdAndReceivedAtAfterAndTemperatureGreaterThanEqual(
+                hiveId, since, TEMPERATURE_LOW + TEMPERATURE_MARGIN);
+            case HUMIDITY_HIGH -> readingRepository.existsByHiveIdAndReceivedAtAfterAndHumidityPctLessThanEqual(
+                hiveId, since, HUMIDITY_HIGH - HUMIDITY_MARGIN);
+            case HUMIDITY_LOW -> readingRepository.existsByHiveIdAndReceivedAtAfterAndHumidityPctGreaterThanEqual(
+                hiveId, since, HUMIDITY_LOW + HUMIDITY_MARGIN);
+            default -> false;
+        };
+    }
+
+    private Events newEvent(int hiveId, EventType type, Date startedAt) {
         Events event = new Events();
         event.setHiveId(hiveId);
-        event.setEventType(eventType);
+        event.setEventType(type);
         event.setStateCode(0);
         event.setStartedAt(startedAt);
-        event.setObservedValue(BigDecimal.valueOf(currentValue));
-        event.setThresholdValue(eventType == lowType ? lowThreshold : highThreshold);
-        eventRepository.save(event);
-    }
-
-    private EventType thresholdEventType(
-        Double value,
-        BigDecimal lowThreshold,
-        BigDecimal highThreshold,
-        EventType lowType,
-        EventType highType
-    ) {
-        if (value == null) {
-            return null;
-        }
-        BigDecimal measured = BigDecimal.valueOf(value);
-        if (measured.compareTo(lowThreshold) < 0) {
-            return lowType;
-        }
-        if (measured.compareTo(highThreshold) > 0) {
-            return highType;
-        }
-        return null;
-    }
-
-    private EventType balanceEventTypeFor(int previousDayBalance, Integer currentDayBalance) {
-        if (currentDayBalance == null) {
-            return null;
-        }
-        BigDecimal change = BigDecimal.valueOf(currentDayBalance)
-            .subtract(BigDecimal.valueOf(previousDayBalance))
-            .multiply(BigDecimal.valueOf(100))
-            .divide(BigDecimal.valueOf(previousDayBalance).abs(), 2, RoundingMode.HALF_UP);
-        return balanceEventType(change);
-    }
-
-    private EventType balanceEventType(BigDecimal changePercent) {
-        if (changePercent.compareTo(BALANCE_CHANGE_THRESHOLD) >= 0) {
-            return EventType.BEE_BALANCE_UP_75;
-        }
-        if (changePercent.compareTo(BALANCE_CHANGE_THRESHOLD.negate()) <= 0) {
-            return EventType.BEE_BALANCE_DOWN_75;
-        }
-        return null;
+        return event;
     }
 
     /**
@@ -260,7 +218,7 @@ public class EventService {
      * @return number of events with no read time
      */
     public long countUnread(int userId) {
-        return eventRepository.countUnreadByUserId(userId);
+        return eventRepository.countByHive_UserIdAndReadAtIsNull(userId);
     }
 
     /**

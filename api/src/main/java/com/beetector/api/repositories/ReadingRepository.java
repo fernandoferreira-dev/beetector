@@ -11,7 +11,9 @@ public interface ReadingRepository extends JpaRepository<Readings, Long> {
 
     Optional<Readings> findFirstByHiveIdOrderByReceivedAtDesc(int hiveId);
 
-    Optional<Readings> findFirstByHiveIdAndReceivedAtBeforeOrderByReceivedAtDesc(int hiveId, Date receivedAt);
-
+    boolean existsByHiveIdAndReceivedAtAfterAndTemperatureLessThanEqual(int hiveId, Date after, double max);
+    boolean existsByHiveIdAndReceivedAtAfterAndTemperatureGreaterThanEqual(int hiveId, Date after, double min);
+    boolean existsByHiveIdAndReceivedAtAfterAndHumidityPctLessThanEqual(int hiveId, Date after, double max);
+    boolean existsByHiveIdAndReceivedAtAfterAndHumidityPctGreaterThanEqual(int hiveId, Date after, double min);
     List<Readings> findByHiveIdAndReceivedAtBetweenOrderByReceivedAtAsc(int hiveId, Date from, Date to);
 }

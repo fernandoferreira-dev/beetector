@@ -1,5 +1,6 @@
 package com.beetector.api.repositories;
 
+import com.beetector.api.models.EventType;
 import com.beetector.api.models.Events;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -7,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 
 public interface EventRepository extends JpaRepository<Events, Long> {
@@ -19,7 +21,7 @@ public interface EventRepository extends JpaRepository<Events, Long> {
 
     long countByHiveIdAndReadAtIsNull(int hiveId);
 
-    @Query("select count(e) from Events e join Hives h on h.hiveId = e.hiveId "
-        + "where h.userId = :userId and e.readAt is null")
-    long countUnreadByUserId(@Param("userId") int userId);
+    long countByHive_UserIdAndReadAtIsNull(int userId);
+
+    Optional<Events> findFirstByHiveIdAndEventTypeInOrderByStartedAtDesc(int hiveId, Collection<EventType> types);
 }
