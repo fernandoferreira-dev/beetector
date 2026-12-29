@@ -55,6 +55,7 @@ public record TtnUplinkRequest(
             @JsonProperty("state_last_code") @JsonAlias("state_code") Integer stateLastCode,
             @JsonProperty("freq_hz") @JsonAlias("audio_freq_hz") Integer freqHz,
             @JsonProperty("battery_mv") Integer batteryMv,
-            @JsonProperty("battery_pct") Integer batteryPct
+            @JsonProperty("battery_pct") Integer batteryPct,
+            @JsonProperty("beehive_fall") Boolean beehiveFall
     ) {}
 }

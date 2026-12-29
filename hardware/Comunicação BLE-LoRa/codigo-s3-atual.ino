@@ -24,17 +24,17 @@
 #define LED_BUILTIN 21
 #endif
 #define LED_PAIR        LED_BUILTIN
-#define LED_ACTIVE_LOW  1 // LED do XIAO ESP32-S3 acende com nivel baixo
+#define LED_ACTIVE_LOW  1          // LED do XIAO ESP32-S3 acende com nivel baixo
 
-//  LORAWAN 
+// LORAWAN 
 SPIClass loraSPI(FSPI);
 SX1262 radio = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY, loraSPI);
 
 const LoRaWANBand_t region = EU868;
 LoRaWANNode node(&radio, &region);
 
-Preferences store;        // sessao LoRaWAN ("radiolib")
-Preferences hivesStore;   // lista de colmeias ("hives"), separada para nao ser apagada com store.clear()
+Preferences store;        // sessao LoRaWAN (namespace "radiolib")
+Preferences hivesStore;   // lista de colmeias (namespace "hives"), separada para nao ser apagada com store.clear()
 
 uint64_t joinEUI = 0x0000000000000000;
 uint64_t devEUI  = 0x70B3D57ED0079CA6;
@@ -46,6 +46,7 @@ uint8_t nwkKey[] = { 0x3D, 0xD6, 0x96, 0x4A, 0x3B, 0x9D, 0x5F, 0x96,
 
 const uint32_t UPLINK_INTERVAL_MS = 60000;   // intervalo entre uplinks normais
 const uint32_t ALARM_MIN_GAP_MS   = 300000;  // minimo 5 min entre uplinks de alarme
+const uint32_t QUEDA_MIN_GAP_MS   = 10000;   // uma queda nova antecipa o uplink
 const uint32_t JOIN_RETRY_MS      = 30000;   // 30 s entre tentativas de join
 const uint32_t PAIR_UPLINK_MS     = 30000;   // 30 s entre uplinks durante o scan
 
@@ -59,23 +60,7 @@ const uint32_t PAIR_UPLINK_MS     = 30000;   // 30 s entre uplinks durante o sca
 #define CMD_REJECT       0x02
 #define CMD_CANCEL_SCAN  0x03
 
-//  MPU (GATEWAY)
-struct MpuData {
-  int16_t ax;
-  int16_t ay;
-  int16_t az;
-};
-MpuData mpu = {0, 0, 0};
-
-// Substitui o conteudo pela leitura real do teu sensor MPU (ex.: I2C / Adafruit_MPU6050)
-void lerMpu() {
-  // Exemplo placeholder:
-  // mpu.ax = (int16_t)(acelX * 100);
-  // mpu.ay = (int16_t)(acelY * 100);
-  // mpu.az = (int16_t)(acelZ * 100);
-}
-
-//  BLE / COLMEIAS 
+// BLE / COLMEIAS
 #define SERVICE_UUID "7a1c0001-5b1e-4f3a-9d2e-3c6b8f0a1d10"
 #define CHAR_UUID    "7a1c0002-5b1e-4f3a-9d2e-3c6b8f0a1d10"
 
@@ -108,12 +93,15 @@ struct HiveRt {
   bool     have;
   bool     alarm;
   uint8_t  fails;
+  uint8_t  quedaAtual;   // flags de queda do ultimo pacote
+  bool     quedaVista;   // houve queda desde o ultimo uplink
+  bool     quedaNova;    // queda nova ainda nao enviada
 };
 HiveRt rt[MAX_HIVES];
 portMUX_TYPE dataMux = portMUX_INITIALIZER_UNLOCKED;   // as notificacoes chegam noutra task
 
 void resetRt(int i) {
-  rt[i] = {0x7FFF, 0xFF, 0, -128, 0, 0, 0, 0xFFFF, false, false, 0};
+  rt[i] = {0x7FFF, 0xFF, 0, -128, 0, 0, 0, 0xFFFF, false, false, 0, 0, false, false};
 }
 
 // Ligacoes continuas (modo ate MAX_CONT colmeias)
@@ -123,7 +111,7 @@ uint8_t  connFails[MAX_HIVES] = {0};
 
 bool isContinuo() { return nHives <= MAX_CONT; }
 
-//  Modos de emparelhamento 
+// Modos de emparelhamento
 enum Modo { NORMAL, PROCURA, CANDIDATO };
 Modo modo = NORMAL;
 uint32_t modoAte = 0;
@@ -138,7 +126,7 @@ volatile int seenRssi = 0;   // ultimo C6 visto (diagnostico)
 uint32_t nextPollAt = 0;
 int pollIdx = 0;
 
-//  Botoes 
+// Botoes
 bool scanLast = false, okLast = false;
 uint32_t scanT = 0, okT = 0;
 uint32_t bothSince = 0;
@@ -155,7 +143,7 @@ bool edge(uint8_t pin, bool &last, uint32_t &t) {   // true uma vez por pressao 
 
 bool due(uint32_t t) { return (int32_t)(millis() - t) >= 0; }
 
-//  LED 
+// LED 
 void ledSet(bool on) {
   digitalWrite(LED_PAIR, LED_ACTIVE_LOW ? !on : on);
 }
@@ -172,7 +160,7 @@ void atualizarLed() {
   }
 }
 
-//  Dados recebidos de uma colmeia 
+// Dados recebidos de uma colmeia 
 void processarPacote(int i, const uint8_t* d, size_t len) {
   if (modo != NORMAL) return;   // ignora dados das colmeias durante scan/candidato
   if (i < 0 || i >= MAX_HIVES || len < 7) return;
@@ -184,6 +172,7 @@ void processarPacote(int i, const uint8_t* d, size_t len) {
   uint8_t est;
   uint16_t freq;
   uint16_t batt = (len >= 13) ? (uint16_t)(d[11] | (d[12] << 8)) : 0xFFFF;
+  uint8_t queda = (len >= 14) ? d[13] : 0;   // bit0 = tombada, bit1 = conhecido
 
   portENTER_CRITICAL(&dataMux);
   HiveRt &h = rt[i];
@@ -199,15 +188,21 @@ void processarPacote(int i, const uint8_t* d, size_t len) {
   h.last = est;
   h.freq = freq;
   h.battMv = batt;
+  if ((queda & 0x03) == 0x03) {
+    if (!(h.quedaAtual & 0x01)) h.quedaNova = true;
+    h.quedaVista = true;
+  }
+  h.quedaAtual = queda;
   h.have = true;
   h.fails = 0;
   portEXIT_CRITICAL(&dataMux);
 
-  Serial.printf("[BLE %d] T=%.1f C  H=%u %%  som=%d dBFS  beam=%u  estado=%u  %u Hz\n",
-                i, t10 / 10.0f, d[2], sound, beams, est, freq);
+  Serial.printf("[BLE %d] T=%.1f C  H=%u %%  som=%d dBFS  beam=%u  estado=%u  %u Hz  queda=%s\n",
+                i, t10 / 10.0f, d[2], sound, beams, est, freq,
+                !(queda & 0x02) ? "?" : (queda & 0x01) ? "SIM" : "nao");
 }
 
-//  Ligacao continua 
+// ---------- Ligacao continua ----------
 void fecharLigacao(int i) {
   if (!cli[i]) return;
   if (cli[i]->isConnected()) {
@@ -277,7 +272,7 @@ void manterLigacoes() {
   }
 }
 
-void aplicarModoLigacao() { // chamar sempre que a lista muda
+void aplicarModoLigacao() {            // chamar sempre que a lista muda
   if (!isContinuo()) {
     for (int i = 0; i < MAX_HIVES; i++) fecharLigacao(i);
   }
@@ -285,7 +280,7 @@ void aplicarModoLigacao() { // chamar sempre que a lista muda
   Serial.printf("[BLE] modo: %s\n", isContinuo() ? "ligacao continua" : "rotacao");
 }
 
-//  Modo rotacao (mais de MAX_CONT colmeias): liga, le, desliga e passa para o próximo
+// Modo rotacao (mais de MAX_CONT colmeias): liga, le, desliga
 bool lerUmaVez(int i) {
   NimBLEAddress addr(std::string(hiveIds[i].addr), hiveIds[i].type);
 
@@ -335,7 +330,7 @@ void pollColmeias() {
   nextPollAt = millis() + POLL_STEP_MS;
 }
 
-//  Lista de colmeias 
+// Lista de colmeias
 bool inAllow(const char* a) {
   for (int i = 0; i < nHives; i++) if (strcmp(hiveIds[i].addr, a) == 0) return true;
   return false;
@@ -368,7 +363,7 @@ void limparHives() {
   Serial.println("[HIVES] Lista apagada");
 }
 
-//  Scan (usado no emparelhamento) 
+//  Scan
 class ScanCB : public NimBLEScanCallbacks {
   void onResult(const NimBLEAdvertisedDevice* dev) override {
     if (modo != PROCURA || candFound) return;
@@ -494,7 +489,7 @@ void tratarBotoes() {
     aceitarCandidato();
   }
 
-  // mostra o RSSI do C6 visto durante a procura
+  // Diagnostico: mostra o RSSI do C6 visto durante a procura
   static uint32_t lastSeenPrint = 0;
   if (modo == PROCURA && seenRssi != 0 && millis() - lastSeenPrint > 2000) {
     lastSeenPrint = millis();
@@ -517,7 +512,7 @@ void tratarBotoes() {
   }
 }
 
-//  LORAWAN: PERSISTENCIA 
+// LORAWAN: PERSISTENCIA
 void storePersistenceCb(uint8_t* buf, size_t len) {
   size_t n = store.putBytes("lw_persist", buf, len);
   Serial.printf("[LW] guardar persistencia: %u/%u bytes\n", (unsigned)n, (unsigned)len);
@@ -544,7 +539,7 @@ uint32_t nextJoinAt = 0;
 uint32_t nextUplinkAt = 0;
 uint32_t ultimoUplinkAt = 0;
 
-// SETUP 
+// SETUP
 void setup() {
   Serial.begin(115200);
   delay(2000);
@@ -611,7 +606,7 @@ void setup() {
   scan->setWindow(80);
 }
 
-// LOOP 
+// LOOP
 void loop() {
   tratarBotoes();
   atualizarLed();
@@ -637,7 +632,7 @@ void loop() {
     Serial.println("Join bem-sucedido!");
   }
 
-  //  MODO SCAN
+  // MODO SCAN / CANDIDATO
   if (modo != NORMAL) {
     if (due(nextPairUplinkAt)) {
       uint8_t p[5];
@@ -656,14 +651,14 @@ void loop() {
       }
 
       uint8_t dlBuf[16];
-      size_t dlLen = sizeof(dlBuf);
+      size_t dlLen = 0;
       uint8_t dlPort = 0;
       LoRaWANEvent_t dlEvent;
 
       int16_t state = node.sendReceive(p, sizeof(p), FPORT_PAIR_SCAN, dlBuf, &dlLen, &dlPort, &dlEvent);
       Serial.printf("[PAIR] Uplink scan (FPort 2): state=%d status=%u rssi=%d\n",
                     state, p[0], (int8_t)p[4]);
-      if (state == RADIOLIB_ERR_NONE && dlLen > 0) {
+      if (state >= RADIOLIB_ERR_NONE && dlLen > 0) {   // >0 = chegou downlink
         tratarDownlink(dlBuf, dlLen, dlPort);
       }
 
@@ -673,12 +668,17 @@ void loop() {
     return;   // nao envia dados das colmeias enquanto esta em scan
   }
 
-  // =================== MODO NORMAL ===================
+  // MODO NORMAL
   bool alarmeAny = false;
-  for (int i = 0; i < nHives; i++) if (rt[i].alarm) alarmeAny = true;
+  bool haQuedaNova = false;
+  for (int i = 0; i < nHives; i++) {
+    if (rt[i].alarm) alarmeAny = true;
+    if (rt[i].quedaNova) haQuedaNova = true;
+  }
   bool alarme = alarmeAny && (ultimoUplinkAt == 0 || millis() - ultimoUplinkAt > ALARM_MIN_GAP_MS);
+  bool urgente = haQuedaNova && (ultimoUplinkAt == 0 || millis() - ultimoUplinkAt > QUEDA_MIN_GAP_MS);
 
-  if (!due(nextUplinkAt) && !alarme) { delay(20); return; }
+  if (!due(nextUplinkAt) && !alarme && !urgente) { delay(20); return; }
 
   // Modo rotacao: antes de enviar, le as colmeias que ainda nao tem dados novos
   if (!isContinuo()) {
@@ -686,27 +686,20 @@ void loop() {
       if (!rt[i].have) lerColmeia(i);
   }
 
-  // Le o MPU do gateway antes de montar o payload
-  lerMpu();
-
-  // Copia consistente do estado (as notificacoes chegam noutra task)
+  // Copia consistente do estado (as notificacoes chegam noutra task).
+  // As marcas de queda sao limpas aqui, para nao perder pacotes que cheguem durante o envio
   HiveRt snap[MAX_HIVES];
   portENTER_CRITICAL(&dataMux);
   memcpy(snap, rt, sizeof(rt));
+  for (int i = 0; i < MAX_HIVES; i++) rt[i].quedaVista = rt[i].quedaNova = false;
   portEXIT_CRITICAL(&dataMux);
 
-  // Cabecalho: 2 bytes bateria S3 + 6 bytes MPU (ax, ay, az) = 8 bytes
-  uint8_t payload[8 + MAX_HIVES * REC_SIZE];
+  // Cabecalho: 2 bytes bateria S3
+  uint8_t payload[2 + MAX_HIVES * REC_SIZE];
   uint16_t sBat = TEM_BATERIA ? lerBateriaMv(BAT_PIN) : BAT_MV_SEM_BATERIA;
   payload[0] = sBat & 0xFF;
   payload[1] = (sBat >> 8) & 0xFF;
-  payload[2] = mpu.ax & 0xFF;
-  payload[3] = (mpu.ax >> 8) & 0xFF;
-  payload[4] = mpu.ay & 0xFF;
-  payload[5] = (mpu.ay >> 8) & 0xFF;
-  payload[6] = mpu.az & 0xFF;
-  payload[7] = (mpu.az >> 8) & 0xFF;
-  int len = 8;
+  int len = 2;
   int enviadas = 0;
 
   for (int i = 0; i < nHives; i++) {
@@ -716,6 +709,9 @@ void loop() {
     unsigned b3 = 0, b4 = 0, b5 = 0;
     sscanf(hiveIds[i].addr + 9, "%x:%x:%x", &b3, &b4, &b5);
 
+    bool caida = h.quedaVista || (h.quedaAtual & 0x01);
+    bool conhecida = caida || (h.quedaAtual & 0x02);
+
     uint8_t *p = payload + len;
     p[0]  = h.temp10 & 0xFF;
     p[1]  = (h.temp10 >> 8) & 0xFF;
@@ -723,7 +719,9 @@ void loop() {
     p[3]  = (uint8_t)h.soundMax;
     p[4]  = h.beamCount & 0xFF;
     p[5]  = (h.beamCount >> 8) & 0xFF;
-    p[6]  = (h.worst & 0x0F) | ((h.last & 0x0F) << 4);
+    // bits 0-2 pior estado, bit3 tombada, bits 4-6 ultimo estado, bit7 queda conhecida
+    p[6]  = (h.worst & 0x07) | (caida ? 0x08 : 0)
+          | ((h.last & 0x07) << 4) | (conhecida ? 0x80 : 0);
     p[7]  = (uint8_t)min(255, (int)(h.freq / 4));
     p[8]  = (uint8_t)b3;     // ID da colmeia = ultimos 3 bytes do MAC BLE
     p[9]  = (uint8_t)b4;
@@ -735,21 +733,21 @@ void loop() {
   }
 
   if (enviadas == 0) {
-    Serial.println("[LW] Sem dados BLE novos, a enviar apenas bateria + MPU");
+    Serial.println("[LW] Sem dados BLE novos, a enviar apenas bateria");
   }
 
   if (sBat == BAT_MV_SEM_BATERIA) Serial.println("[BAT] S3: sem leitura");
   else Serial.printf("[BAT] S3: %u mV (%d %%)\n", sBat, pctBateria(sBat));
 
   uint8_t dlBuf[16];
-  size_t dlLen = sizeof(dlBuf);
+  size_t dlLen = 0;
   uint8_t dlPort = 0;
   LoRaWANEvent_t dlEvent;
 
   int16_t state = node.sendReceive(payload, len, FPORT_NORMAL, dlBuf, &dlLen, &dlPort, &dlEvent);
-  Serial.printf("sendReceive: %d (%d colmeia(s), %d bytes)%s\n",
-                state, enviadas, len, alarme ? " [ALARME]" : "");
-  if (state == RADIOLIB_ERR_NONE && dlLen > 0) {
+  Serial.printf("sendReceive: %d (%d colmeia(s), %d bytes)%s%s\n",
+                state, enviadas, len, alarme ? " [ALARME]" : "", urgente ? " [QUEDA]" : "");
+  if (state >= RADIOLIB_ERR_NONE && dlLen > 0) {
     tratarDownlink(dlBuf, dlLen, dlPort);
   }
 

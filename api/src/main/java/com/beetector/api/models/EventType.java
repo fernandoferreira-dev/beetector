@@ -9,5 +9,6 @@ public enum EventType {
     HUMIDITY_HIGH,
     HUMIDITY_LOW,
     BEE_BALANCE_UP_75,
-    BEE_BALANCE_DOWN_75
+    BEE_BALANCE_DOWN_75,
+    BEEHIVE_FALL
 }

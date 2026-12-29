@@ -1,8 +1,7 @@
 var ESTADOS = ["SEM_SINAL", "CALMA", "ATIVA", "SEM_RAINHA", "ALARME"];
 var REC_NEW = 13;   // registo atual: 11 bytes de dados + 2 de bateria do C6
 var REC_OLD = 11;   // registo antigo (sem bateria)
-var HDR_NEW = 2;    // formato anterior: 2 bytes de bateria do S3
-var HDR_MPU = 8;    // formato atual: 2 bytes bateria S3 + 6 bytes MPU (ax, ay, az)
+var HDR_NEW = 2;    // formato atual: 2 bytes de bateria do S3
 
 // Curva tipica de uma LiPo / Li-ion de 1 celula (mV -> %)
 var BAT_CURVA = [
@@ -48,10 +47,11 @@ function estadoTexto(code) {
 }
 
 function decodeRecord(b, o, comBateria) {
+  var worst = b[o + 6] & 0x07;
+  var last = (b[o + 6] >> 4) & 0x07;
+  var fallKnown = (b[o + 6] & 0x80) !== 0;
   var t10 = i16(b, o);                         // int16 com sinal
   var sound = (b[o + 3] << 24) >> 24;          // int8 com sinal
-  var worst = b[o + 6] & 0x0F;
-  var last = (b[o + 6] >> 4) & 0x0F;
 
   var rec = {
     c6_id: hex2(b[o + 8]) + hex2(b[o + 9]) + hex2(b[o + 10]), // lookup em hives.c6_id (minusculas)
@@ -65,7 +65,8 @@ function decodeRecord(b, o, comBateria) {
     state_text: estadoTexto(last),
     state_worst_text: estadoTexto(worst),
     battery_mv: null,
-    battery_pct: null
+    battery_pct: null,
+    beehive_fall: fallKnown ? (b[o + 6] & 0x08) !== 0 : null
   };
 
   if (comBateria) {
@@ -106,7 +107,6 @@ function decodeUplink(input) {
   }
 
   // Uplink Normal
-  var fitsMpu = n >= HDR_MPU && (n - HDR_MPU) % REC_NEW === 0;
   var fitsNew = n >= HDR_NEW + REC_NEW && (n - HDR_NEW) % REC_NEW === 0;
   var fitsOld = n >= REC_OLD && n % REC_OLD === 0;
 
@@ -116,43 +116,22 @@ function decodeUplink(input) {
 
   var result;
 
-  // Formato atual: 2 bytes bateria S3 + 6 bytes MPU + N registos de 13 bytes
-  if (fitsMpu) {
-    var gmvM = batMv(b, 0);
-    var hivesM = [];
-    for (i = HDR_MPU; i < n; i += REC_NEW) hivesM.push(decodeRecord(b, i, true));
-    result = {
-      data: {
-        type: "telemetry",
-        gateway_battery_mv: gmvM,          // -> uplinks.gateway_battery_mv
-        gateway_battery_pct: batPct(gmvM), // -> uplinks.gateway_battery_pct
-        mpu: {
-          ax: i16(b, 2),
-          ay: i16(b, 4),
-          az: i16(b, 6)
-        },
-        hive_count: hivesM.length,
-        hives: hivesM
-      }
-    };
-  }
-  // Formato anterior: 2 bytes bateria S3 + N registos de 13 bytes (sem MPU)
-  else if (fitsNew) {
+  // Formato atual: 2 bytes bateria S3 + N registos de 13 bytes
+  if (fitsNew) {
     var gmv = batMv(b, 0);
     var hives = [];
     for (i = HDR_NEW; i < n; i += REC_NEW) hives.push(decodeRecord(b, i, true));
     result = {
       data: {
         type: "telemetry",
-        gateway_battery_mv: gmv,
-        gateway_battery_pct: batPct(gmv),
-        mpu: null,
+        gateway_battery_mv: gmv,          // -> uplinks.gateway_battery_mv
+        gateway_battery_pct: batPct(gmv), // -> uplinks.gateway_battery_pct
         hive_count: hives.length,
         hives: hives
       }
     };
   }
-  // Formato antigo: N registos de 11 bytes, sem bateria nem MPU
+  // Formato antigo: N registos de 11 bytes, sem bateria
   else if (fitsOld) {
     var old = [];
     for (i = 0; i < n; i += REC_OLD) old.push(decodeRecord(b, i, false));
@@ -161,7 +140,6 @@ function decodeUplink(input) {
         type: "telemetry",
         gateway_battery_mv: null,
         gateway_battery_pct: null,
-        mpu: null,
         hive_count: old.length,
         hives: old
       }

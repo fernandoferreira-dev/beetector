@@ -40,23 +40,25 @@ public class EventService {
     private final ReadingRepository readingRepository;
 
     public EventService(
-        EventRepository eventRepository,
-        HiveRepository hiveRepository,
-        ReadingRepository readingRepository
-    ) {
+            EventRepository eventRepository,
+            HiveRepository hiveRepository,
+            ReadingRepository readingRepository) {
         this.eventRepository = eventRepository;
         this.hiveRepository = hiveRepository;
         this.readingRepository = readingRepository;
     }
 
     /**
-     * Stores a {@link EventType#STATE_CHANGED} event when a hive changes to a state other than CALMA (1).
-     * Consecutive uplinks with the same state only generate one event (the first), and returns to CALMA
+     * Stores a {@link EventType#STATE_CHANGED} event when a hive changes to a state
+     * other than CALMA (1).
+     * Consecutive uplinks with the same state only generate one event (the first),
+     * and returns to CALMA
      * generate none. New events start unread.
-     * @param hiveId hive that reported the state
+     * 
+     * @param hiveId        hive that reported the state
      * @param previousState state of the previous reading, null if the hive had none
-     * @param newState state reported by the new reading
-     * @param startedAt time the state was received
+     * @param newState      state reported by the new reading
+     * @param startedAt     time the state was received
      */
     public void recordStateChange(int hiveId, Integer previousState, Integer newState, Date startedAt) {
         if (!shouldRecord(previousState, newState)) {
@@ -70,10 +72,12 @@ public class EventService {
     }
 
     /**
-     * Stores temperature and humidity alerts. An alert is not repeated until the value recovers
+     * Stores temperature and humidity alerts. An alert is not repeated until the
+     * value recovers
      * by a margin or the opposite limit is crossed.
-     * @param hiveId hive that reported the measurements
-     * @param current current reading, already saved
+     * 
+     * @param hiveId    hive that reported the measurements
+     * @param current   current reading, already saved
      * @param startedAt time the measurements were received
      */
     public void recordMeasurementEvents(int hiveId, Readings current, Date startedAt) {
@@ -94,10 +98,11 @@ public class EventService {
 
     /**
      * Stores an alert when two closed daily balances differ significantly.
-     * @param hiveId hive whose balance changed
+     * 
+     * @param hiveId      hive whose balance changed
      * @param previousDay final balance of the previous day
-     * @param currentDay final balance of the current day
-     * @param startedAt time the day was evaluated
+     * @param currentDay  final balance of the current day
+     * @param startedAt   time the day was evaluated
      */
     public void recordDailyBalanceEvent(int hiveId, int previousDay, int currentDay, Date startedAt) {
         if (previousDay == 0 || Math.abs(currentDay - previousDay) < BALANCE_MIN_DIFFERENCE) {
@@ -107,8 +112,8 @@ public class EventService {
         BigDecimal reference = BigDecimal.valueOf(previousDay);
         BigDecimal observed = BigDecimal.valueOf(currentDay);
         BigDecimal change = observed.subtract(reference)
-            .multiply(BigDecimal.valueOf(100))
-            .divide(reference.abs(), 2, RoundingMode.HALF_UP);
+                .multiply(BigDecimal.valueOf(100))
+                .divide(reference.abs(), 2, RoundingMode.HALF_UP);
         if (change.abs().compareTo(BALANCE_CHANGE_THRESHOLD) < 0) {
             return;
         }
@@ -124,11 +129,11 @@ public class EventService {
 
     private void recordThreshold(int hiveId, EventType type, double value, double limit, Date startedAt) {
         List<EventType> group = type == EventType.TEMPERATURE_HIGH || type == EventType.TEMPERATURE_LOW
-            ? List.of(EventType.TEMPERATURE_HIGH, EventType.TEMPERATURE_LOW)
-            : List.of(EventType.HUMIDITY_HIGH, EventType.HUMIDITY_LOW);
+                ? List.of(EventType.TEMPERATURE_HIGH, EventType.TEMPERATURE_LOW)
+                : List.of(EventType.HUMIDITY_HIGH, EventType.HUMIDITY_LOW);
         Events last = eventRepository
-            .findFirstByHiveIdAndEventTypeInOrderByStartedAtDesc(hiveId, group)
-            .orElse(null);
+                .findFirstByHiveIdAndEventTypeInOrderByStartedAtDesc(hiveId, group)
+                .orElse(null);
         if (last != null && last.getEventType() == type && !recovered(hiveId, type, last.getStartedAt())) {
             return;
         }
@@ -142,13 +147,13 @@ public class EventService {
     private boolean recovered(int hiveId, EventType type, Date since) {
         return switch (type) {
             case TEMPERATURE_HIGH -> readingRepository.existsByHiveIdAndReceivedAtAfterAndTemperatureLessThanEqual(
-                hiveId, since, TEMPERATURE_HIGH - TEMPERATURE_MARGIN);
+                    hiveId, since, TEMPERATURE_HIGH - TEMPERATURE_MARGIN);
             case TEMPERATURE_LOW -> readingRepository.existsByHiveIdAndReceivedAtAfterAndTemperatureGreaterThanEqual(
-                hiveId, since, TEMPERATURE_LOW + TEMPERATURE_MARGIN);
+                    hiveId, since, TEMPERATURE_LOW + TEMPERATURE_MARGIN);
             case HUMIDITY_HIGH -> readingRepository.existsByHiveIdAndReceivedAtAfterAndHumidityPctLessThanEqual(
-                hiveId, since, HUMIDITY_HIGH - HUMIDITY_MARGIN);
+                    hiveId, since, HUMIDITY_HIGH - HUMIDITY_MARGIN);
             case HUMIDITY_LOW -> readingRepository.existsByHiveIdAndReceivedAtAfterAndHumidityPctGreaterThanEqual(
-                hiveId, since, HUMIDITY_LOW + HUMIDITY_MARGIN);
+                    hiveId, since, HUMIDITY_LOW + HUMIDITY_MARGIN);
             default -> false;
         };
     }
@@ -163,7 +168,8 @@ public class EventService {
     }
 
     /**
-     * Decides whether a state transition generates an event: the state must be known,
+     * Decides whether a state transition generates an event: the state must be
+     * known,
      * different from the previous one and different from CALMA (1).
      */
     static boolean shouldRecord(Integer previousState, Integer newState) {
@@ -172,10 +178,11 @@ public class EventService {
 
     /**
      * Returns one page of the events of a hive owned by the user, newest first.
-     * @param userId identifier of the user
-     * @param hiveId identifier of the hive
+     * 
+     * @param userId     identifier of the user
+     * @param hiveId     identifier of the hive
      * @param unreadOnly true to return only events not yet marked as read
-     * @param pageable requested page and size
+     * @param pageable   requested page and size
      * @return event responses ordered by start time descending
      * @throws ResponseStatusException 404 if the hive is not the user's
      */
@@ -183,26 +190,29 @@ public class EventService {
         checkHiveOwner(userId, hiveId);
 
         Page<Events> events = unreadOnly
-            ? eventRepository.findByHiveIdAndReadAtIsNullOrderByStartedAtDesc(hiveId, pageable)
-            : eventRepository.findByHiveIdOrderByStartedAtDesc(hiveId, pageable);
+                ? eventRepository.findByHiveIdAndReadAtIsNullOrderByStartedAtDesc(hiveId, pageable)
+                : eventRepository.findByHiveIdOrderByStartedAtDesc(hiveId, pageable);
         return events.map(EventResponse::fromEntity);
     }
 
     /**
-     * Marks an event as read or unread. Marking an already read event as read keeps its original read time.
-     * @param userId identifier of the user
-     * @param hiveId identifier of the hive the event belongs to
+     * Marks an event as read or unread. Marking an already read event as read keeps
+     * its original read time.
+     * 
+     * @param userId  identifier of the user
+     * @param hiveId  identifier of the hive the event belongs to
      * @param eventId identifier of the event
-     * @param read true to mark as read, false to mark as unread
+     * @param read    true to mark as read, false to mark as unread
      * @return the updated event
-     * @throws ResponseStatusException 404 if the hive is not the user's or the event is not from that hive
+     * @throws ResponseStatusException 404 if the hive is not the user's or the
+     *                                 event is not from that hive
      */
     @Transactional
     public EventResponse setRead(int userId, int hiveId, long eventId, boolean read) {
         checkHiveOwner(userId, hiveId);
 
         Events event = eventRepository.findByEventIdAndHiveId(eventId, hiveId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento não encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento não encontrado"));
 
         if (!read) {
             event.setReadAt(null);
@@ -214,6 +224,7 @@ public class EventService {
 
     /**
      * Counts the unread events across all hives of a user.
+     * 
      * @param userId identifier of the user
      * @return number of events with no read time
      */
@@ -223,6 +234,7 @@ public class EventService {
 
     /**
      * Counts unread events for a hive owned by the user.
+     * 
      * @param userId identifier of the user
      * @param hiveId identifier of the hive
      * @return number of unread events in the hive
@@ -237,5 +249,13 @@ public class EventService {
         if (!hiveRepository.existsByHiveIdAndUserId(hiveId, userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Colmeia não encontrada");
         }
+    }
+
+    // Cria evento apenas na passagem para true
+    public void recordBeehiveFall(int hiveId, Boolean previous, Boolean current, Date startedAt) {
+        if (!Boolean.TRUE.equals(current) || Boolean.TRUE.equals(previous)) {
+            return;
+        }
+        eventRepository.save(newEvent(hiveId, EventType.BEEHIVE_FALL, startedAt));
     }
 }
