@@ -10,7 +10,7 @@ export default function AppTabs() {
 
     return (
         <SafeAreaView edges={['bottom']} className="border-t border-[#e7e5df] bg-white">
-            <View className="h-[72px] flex-row items-center justify-around px-3">
+            <View className="h-[72px] flex-row items-center justify-around px-3 rounded-xs">
                 {appTabs.map(({ href, path, label, icon }) => {
                     const selected = path === '/tabs'
                         ? pathname === '/tabs' || pathname === '/tabs/'

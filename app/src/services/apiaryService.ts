@@ -18,6 +18,14 @@ export type Apiary = {
   hives: Hive[];
 };
 
+export type HiveReading = {
+  temperature: number | null;
+  humidityPct: number | null;
+  beeBalance: number;
+  stateCode: number | null;
+  batteryPct: number | null;
+};
+
 function isHive(value: unknown): value is Hive {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -66,6 +74,25 @@ export function isApiaryList(value: unknown): value is Apiary[] {
   return Array.isArray(value) && value.every(isApiary);
 }
 
+function isHiveReading(value: unknown): value is HiveReading {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return (
+    "temperature" in value &&
+    (typeof value.temperature === "number" || value.temperature === null) &&
+    "humidityPct" in value &&
+    (typeof value.humidityPct === "number" || value.humidityPct === null) &&
+    "beeBalance" in value &&
+    typeof value.beeBalance === "number" &&
+    "stateCode" in value &&
+    (typeof value.stateCode === "number" || value.stateCode === null) &&
+    "batteryPct" in value &&
+    (typeof value.batteryPct === "number" || value.batteryPct === null)
+  );
+}
+
 export async function fetchApiaries(
   apiUrl: string,
   userId: number,
@@ -89,6 +116,61 @@ export async function fetchApiaries(
   }
 
   return responseBody;
+}
+
+export async function fetchLatestHiveReading(
+  apiUrl: string,
+  userId: number,
+  accessToken: string,
+  hiveId: number,
+): Promise<HiveReading | null> {
+  const response = await fetch(
+    `${apiUrl}/api/users/${userId}/hives/${hiveId}/readings/latest`,
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  if (response.status === 204) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Código de estado HTTP: ${response.status}`);
+  }
+
+  const responseBody: unknown = await response.json();
+  if (!isHiveReading(responseBody)) {
+    throw new Error("A API devolveu uma leitura inválida.");
+  }
+
+  return responseBody;
+}
+
+export async function updateHiveFavorite(
+  apiUrl: string,
+  userId: number,
+  accessToken: string,
+  hiveId: number,
+  favorite: boolean,
+): Promise<void> {
+  const response = await fetch(
+    `${apiUrl}/api/users/${userId}/hives/${hiveId}/favorite`,
+    {
+      method: "PATCH",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ favorite }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Código de estado HTTP: ${response.status}`);
+  }
 }
 
 export async function updateApiaryCoordinates(
