@@ -16,4 +16,5 @@ public interface ReadingRepository extends JpaRepository<Readings, Long> {
     boolean existsByHiveIdAndReceivedAtAfterAndHumidityPctLessThanEqual(int hiveId, Date after, double max);
     boolean existsByHiveIdAndReceivedAtAfterAndHumidityPctGreaterThanEqual(int hiveId, Date after, double min);
     List<Readings> findByHiveIdAndReceivedAtBetweenOrderByReceivedAtAsc(int hiveId, Date from, Date to);
+    List<Readings> findByHiveIdAndReceivedAtBetween(int hiveId, Date from, Date to);
 }
