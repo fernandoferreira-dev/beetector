@@ -114,6 +114,7 @@ create table readings (
     humidity_pct decimal(4,1),
     bee_count smallint unsigned,                   -- contador acumulado (volta a 0 aos 65535 ou ao reiniciar o C6)
     audio_level_db decimal(5,1),                   -- pico de som (dBFS) desde o uplink anterior
+    beehive_fall boolean null,
     audio_freq_hz smallint unsigned,
     state_code tinyint unsigned null,              -- 0 SEM_SINAL, 1 CALMA, 2 ATIVA, 3 SEM_RAINHA, 4 ALARME
     state_worst_code tinyint unsigned null,        -- pior estado desde o uplink anterior

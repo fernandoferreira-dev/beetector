@@ -89,6 +89,11 @@ public class UplinkService {
             Hives hive = hiveRepository.findByC6Id(h.hiveId()).orElse(null);
             if (hive == null) continue; // colmeia que ainda não está registada
 
+            Boolean previousFall = readingRepository
+                .findFirstByHiveIdAndBeehiveFallIsNotNullOrderByReceivedAtDesc(hive.getHiveId())
+                .map(Readings::getBeehiveFall)
+                .orElse(null);
+
             Readings previous = readingRepository
                 .findFirstByHiveIdOrderByReceivedAtDesc(hive.getHiveId()).orElse(null);
 
@@ -105,11 +110,12 @@ public class UplinkService {
             reading.setStateWorstCode(h.stateWorstCode());
             reading.setBatteryMv(h.batteryMv());
             reading.setBatteryPct(h.batteryPct());
+            reading.setBeehiveFall(h.beehiveFall());
             readingRepository.save(reading);
 
             // Só estados diferentes de 1 (CALMA) geram eventos de estado.
             Integer previousState = previous == null ? null : previous.getStateCode();
-            eventService.recordStateChange(hive.getHiveId(), previousState, h.stateLastCode(), receivedAt);
+            eventService.recordBeehiveFall(hive.getHiveId(), previousFall, h.beehiveFall(), receivedAt);            eventService.recordStateChange(hive.getHiveId(), previousState, h.stateLastCode(), receivedAt);
             eventService.recordMeasurementEvents(hive.getHiveId(), reading, receivedAt);
             recordDailyBalanceEvent(hive.getHiveId(), reading);
 

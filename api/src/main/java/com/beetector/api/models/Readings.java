@@ -31,4 +31,5 @@ public class Readings {
     private Integer stateWorstCode;
     private Integer batteryMv;
     private Integer batteryPct;
+    private Boolean beehiveFall;
 }

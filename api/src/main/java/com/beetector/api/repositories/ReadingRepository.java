@@ -10,7 +10,7 @@ import java.util.Optional;
 public interface ReadingRepository extends JpaRepository<Readings, Long> {
 
     Optional<Readings> findFirstByHiveIdOrderByReceivedAtDesc(int hiveId);
-
+    Optional<Readings> findFirstByHiveIdAndBeehiveFallIsNotNullOrderByReceivedAtDesc(int hiveId);
     boolean existsByHiveIdAndReceivedAtAfterAndTemperatureLessThanEqual(int hiveId, Date after, double max);
     boolean existsByHiveIdAndReceivedAtAfterAndTemperatureGreaterThanEqual(int hiveId, Date after, double min);
     boolean existsByHiveIdAndReceivedAtAfterAndHumidityPctLessThanEqual(int hiveId, Date after, double max);

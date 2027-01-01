@@ -2,18 +2,24 @@
 #include <ESP_I2S.h>
 #include <NimBLEDevice.h>
 #include <math.h>
+#include "bateria.h"     // copia o bateria.h para a pasta deste sketch
 
 // Pinos
-#define DHT_PIN   D1    // GPIO1  Sinal do KS0034
-#define BEAM_PIN  D2    // GPIO2  fio amarelo do recetor breakbeam
-#define I2S_SCK   D8    
-#define I2S_WS    D9    
-#define I2S_SD    D10   
+#define DHT_PIN    D1    // GPIO1  Sinal do KS0034
+#define BEAM_PIN   D2    // GPIO2  fio amarelo do recetor breakbeam
+#define I2S_SCK    D8    
+#define I2S_WS     D9    
+#define I2S_SD     D10   
 
-#define LED_R1    D0    // LED Vermelho
-#define LED_G1    D3    // LED Verde
-#define LED_R2    D4    // LED Vermelho
-#define LED_G2    D5    // LED Verde
+#define BAT_PIN    D0    // GPIO0  ponto medio do divisor da bateria (ADC)
+#define TEM_BATERIA 1    // 0 = sem divisor ligado: envia "sem leitura" (0xFFFF) em vez de lixo
+
+#define LED_R1     D6    // LED Vermelho (mudou de D0 para D6: o D0 passou a ser a bateria)
+#define LED_G1     D3    // LED Verde
+#define LED_R2     D4    // LED Vermelho
+#define LED_G2     D5    // LED Verde
+
+#define BUZZER_PIN D7    // Pino livre no XIAO ESP32-C6 (ajuste se necessário)
 
 // BLE
 #define SERVICE_UUID "7a1c0001-5b1e-4f3a-9d2e-3c6b8f0a1d10"
@@ -26,6 +32,11 @@ const float DELTA_ALARME      = 15.0;   // dB acima da base, sustentado (~1 s)
 const float DELTA_ALARME_ALTA = 8.0;    // idem, com muita energia aguda
 const float LIM_ALTA          = 0.35;   // fração de energia em 700-2000 Hz
 const float FREQ_SEM_RAINHA   = 350.0;  // Hz: zumbido dominante acima disto
+
+// Buzzer (queda)
+const unsigned long DURACAO_BUZZER_MS = 30000; // 30 segundos
+bool buzzerAtivo = false;
+unsigned long buzzerInicioMs = 0;
 
 DHT dht(DHT_PIN, DHT11);
 I2SClass i2s;
@@ -63,12 +74,14 @@ void IRAM_ATTR isrBeam() {
   }
 }
 
-// Envio e leitura DHT
+// Envio, leitura DHT e bateria
 unsigned long lastSend = 0;
 unsigned long lastDhtRead = 0;
+unsigned long lastBatRead = 0;
 float ultimaTemp = NAN;
 float ultimaHum  = NAN;
 float micDbPeak = -120.0;
+uint16_t batMv = BAT_MV_SEM_BATERIA;
 
 class ServerCB : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* s, NimBLEConnInfo& info) override {
@@ -76,8 +89,26 @@ class ServerCB : public NimBLEServerCallbacks {
   }
   void onDisconnect(NimBLEServer* s, NimBLEConnInfo& info, int reason) override {
     Serial.printf("Gateway desligado (motivo %d), a anunciar de novo\n", reason);
+    NimBLEDevice::startAdvertising(0);
   }
 };
+
+// Funções do Buzzer
+// Chama ativarBuzzerQueda() assim que detetar uma queda
+void ativarBuzzerQueda() {
+  buzzerAtivo = true;
+  buzzerInicioMs = millis();
+  digitalWrite(BUZZER_PIN, HIGH); // Buzzer ativo
+  // tone(BUZZER_PIN, 2000);      // Descomentar dependendo do tipo de buzzer
+}
+
+void atualizarBuzzer() {
+  if (buzzerAtivo && (millis() - buzzerInicioMs >= DURACAO_BUZZER_MS)) {
+    buzzerAtivo = false;
+    digitalWrite(BUZZER_PIN, LOW); // Buzzer ativo
+    // noTone(BUZZER_PIN);         // Descomentar dependendo do tipo de buzzer
+  }
+}
 
 // Potência na frequência f (algoritmo de Goertzel)
 float goertzel(float f) {
@@ -198,9 +229,11 @@ void setup() {
   pinMode(14, OUTPUT);
   digitalWrite(14, LOW);
 
-  // LEDs
+  // LEDs e Buzzer
   pinMode(LED_R1, OUTPUT); pinMode(LED_G1, OUTPUT);
   pinMode(LED_R2, OUTPUT); pinMode(LED_G2, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
 
   // Sensores
   dht.begin();
@@ -220,29 +253,54 @@ void setup() {
   NimBLEDevice::init(BLE_NAME);
   NimBLEServer* server = NimBLEDevice::createServer();
   server->setCallbacks(new ServerCB());
-  server->advertiseOnDisconnect(true);
 
   NimBLEService* svc = server->createService(SERVICE_UUID);
   dataChar = svc->createCharacteristic(CHAR_UUID,
                                        NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
   svc->start();
 
+#if MYNEWT_VAL(BLE_EXT_ADV)
+  // A biblioteca esta com anuncio estendido ativo: usa anuncio antigo (o S3 le-o na mesma)
+  NimBLEExtAdvertisement advData;
+  advData.setLegacyAdvertising(true);
+  advData.setConnectable(true);
+  advData.addServiceUUID(NimBLEUUID(SERVICE_UUID));
+  NimBLEExtAdvertisement scanData;
+  scanData.setName(BLE_NAME);
+  NimBLEExtAdvertising* adv = NimBLEDevice::getAdvertising();
+  adv->setInstanceData(0, advData);
+  adv->setScanResponseData(0, scanData);
+  adv->start(0);
+#else
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(SERVICE_UUID);
   adv->enableScanResponse(true);
   adv->start();
+#endif
   Serial.println("A anunciar...");
 }
 
 void loop() {
   processarAudio();
   atualizarLeds(estadoAtual);
+  atualizarBuzzer();
+
+  // Exemplo de uso: chama ativarBuzzerQueda() quando o sensor de queda disparar
+  // if (quedaDetetada) {
+  //   ativarBuzzerQueda();
+  // }
 
   // Lê o DHT11 apenas a cada 15 s para não bloquear o buffer I2S com frequência
   if (millis() - lastDhtRead >= 15000 || lastDhtRead == 0) {
     lastDhtRead = millis();
     ultimaHum  = dht.readHumidity();
     ultimaTemp = dht.readTemperature();
+  }
+
+  // Lê a bateria a cada 30 s
+  if (millis() - lastBatRead >= 30000 || lastBatRead == 0) {
+    lastBatRead = millis();
+    batMv = TEM_BATERIA ? lerBateriaMv(BAT_PIN) : BAT_MV_SEM_BATERIA;
   }
 
   // A cada 2 s envia pacote BLE
@@ -261,7 +319,7 @@ void loop() {
     int8_t nivelL = (int8_t)constrain((int)lroundf(nivelLento), -120, 0);
     uint16_t freq = (uint16_t)lroundf(freqS);
 
-    uint8_t pkt[11];
+    uint8_t pkt[13];
     pkt[0]  = t10 & 0xFF;
     pkt[1]  = (t10 >> 8) & 0xFF;
     pkt[2]  = hum;
@@ -273,6 +331,8 @@ void loop() {
     pkt[8]  = (uint8_t)nivelL;
     pkt[9]  = freq & 0xFF;
     pkt[10] = (freq >> 8) & 0xFF;
+    pkt[11] = batMv & 0xFF;            // bateria LiPo (mV), 0xFFFF = sem bateria
+    pkt[12] = (batMv >> 8) & 0xFF;
 
     dataChar->setValue(pkt, sizeof(pkt));
     dataChar->notify();
@@ -286,6 +346,8 @@ void loop() {
     Serial.printf("Estado: %s\n", nomes[estadoAtual]);
     Serial.printf("Breakbeam: %s | Passagens: %u\n",
                   beamBroken ? "INTERROMPIDO" : "livre", contagem);
+    if (batMv == BAT_MV_SEM_BATERIA) Serial.println("Bateria: sem leitura (divisor nao ligado?)");
+    else Serial.printf("Bateria: %u mV (%d %%)\n", batMv, pctBateria(batMv));
     Serial.printf("BLE: %s\n", ligado ? "gateway ligado, dados enviados"
                                       : "a espera do gateway (não conectado)");
 
