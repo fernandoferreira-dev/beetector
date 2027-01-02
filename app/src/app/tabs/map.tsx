@@ -1,7 +1,13 @@
 import HiveIcon from "@iconify-icons/mdi/beehive-outline";
 import * as Location from "expo-location";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppIcon } from "@/components/utilities/AppIcon";
@@ -105,6 +111,8 @@ export default function MapScreen() {
   const [apiaries, setApiaries] = useState<Apiary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  // Referência ao mapa, para saber para onde a câmara está virada.
+  const mapRef = useRef<MapView>(null);
   const userId = getCurrentUserId();
   const accessToken = getCurrentAccessToken();
 
@@ -238,10 +246,64 @@ export default function MapScreen() {
     }
   }
 
+  // junta todos os apiários no centro do ecrã, incluindo os que não tinham coordenadas lado a lado como se tivessem numa coluna
+  async function snapApiariesToCenter() {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    const { center } = await map.getCamera();
+    const { northEast, southWest } = await map.getMapBoundaries();
+    // A distância entre marcadores depende do zoom atual.
+    const latSpan = northEast.latitude - southWest.latitude;
+    const lonSpan = (northEast.longitude - southWest.longitude + 360) % 360;
+
+    const columns = Math.min(2, apiaries.length);
+    const rows = Math.ceil(apiaries.length / 2);
+
+    // pede confirmação, porque substitui as localizações guardadas
+    Alert.alert(
+      "Mover apiários",
+      "A localização de todos os apiários vai ser substituída. Continuar?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Mover",
+          style: "destructive",
+          onPress: () => {
+            apiaries.forEach((apiary, index) => {
+              // index é a posição na lista: 0 - 3
+              // column é o resto da divisão por 2: 0 (esquerda), 1 (direita)
+              // row é a divisão por 2 arredondada para baixo: 0, 0, 1, 1
+              const column = index % 2;
+              const row = Math.floor(index / 2);
+ 
+              // moveApiary atualiza o ecrã, muda as coordenadas no backend
+              void moveApiary(
+                apiary.apiaryId,
+                // latitude: (rows - 1) / 2 é a linha do meio. subtraindo row, as linhas de
+                // cima ficam positivas (norte) e as de baixo negativas (sul). cada linha
+                // fica a 20% da altura do ecrã da seguinte.
+                // longitude: o mesmo na horizontal. (columns - 1) / 2 é a coluna do meio e
+                // cada coluna fica a 48% da largura do ecrã da outra.
+                // 0.2 e 0.48 são valores estimados a partir do tamanho do marcador.
+                center.latitude + ((rows - 1) / 2 - row) * latSpan * 0.2,
+                center.longitude +
+                  (column - (columns - 1) / 2) * lonSpan * 0.48,
+              );
+            });
+          },
+        },
+      ],
+    );
+  }
+
   return (
     <SafeAreaView edges={["left", "right"]} className="flex-1 bg-[#faf9f6]">
       {region ? (
         <MapView
+          ref={mapRef}
           provider={PROVIDER_GOOGLE}
           style={{ flex: 1 }}
           initialRegion={region}
@@ -272,6 +334,17 @@ export default function MapScreen() {
             </Pressable>
           ) : null}
         </View>
+      ) : null}
+
+      {/* botão para trazer todos os apiários para o centro do ecrã */}
+      {region && apiaries.length > 0 ? (
+        <Pressable
+          onPress={() => void snapApiariesToCenter()}
+          accessibilityRole="button"
+          className="absolute bottom-6 self-center rounded-xl bg-[#F59E0B] px-4 py-3"
+        >
+          <Text className="font-bold text-white">Trazer apiários para aqui</Text>
+        </Pressable>
       ) : null}
     </SafeAreaView>
   );
